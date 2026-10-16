@@ -15,8 +15,8 @@ and follow it exactly; this file only sets the order and the stops.
 | 3 | `script` | the user approves the beats → `story.v1.json` → handoff (fresh session offered) |
 | 4 | `narrate` | the user approves the take and the pronunciation (voice is always en-in-commercial-1) |
 | 5 | `video` | the user approves the storyboard; then says yes to the image downloads |
-| 6 | `metadata` | none: hand over the mp4 with metadata.md |
-| — | `revise` | on numbered feedback at any point after step 5 |
+| 6 | `metadata` | none, and automatic: title, description, tags, pinned comment, checklist and a vertical thumbnail are produced without being asked, then hand over the mp4 with them |
+| — | `revise` | on numbered feedback at any point after step 5; refreshes metadata + thumbnail as new versions |
 
 Skill files: `${CLAUDE_PLUGIN_ROOT}/skills/{ideas,research,script,narrate,video,metadata,revise}/SKILL.md`.
 
@@ -43,6 +43,6 @@ Pipe long tool output through `head -30`; don't Read whole files you only need a
 
 All hard rules of the skills apply, in particular: verified facts only, Roman-script Hinglish,
 no sources in the story file, downloads only after an explicit yes, free TTS (one take per request),
-versions only go up, and every video ends with the 3 s like & subscribe card.
+versions only go up, ONE title and ONE short description with no "Sources:" lines, a thumbnail beside every mp4, and every video ends with the 3 s like & subscribe card.
 
 - If a command fails twice with the same error, stop: re-read the script's usage (`--help`), change the arguments, never repeat the identical call.

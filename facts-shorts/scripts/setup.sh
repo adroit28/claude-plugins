@@ -20,6 +20,16 @@ for f in $FONTS; do
   [ -f "$DIR/fonts/$f" ] && echo "ok   font $f" || { echo "MISSING $DIR/fonts/$f (Google Fonts, OFL: Anton, Barlow Condensed)"; ok=0; }
 done
 [ -f "/System/Library/Fonts/Apple Color Emoji.ttc" ] && echo "ok   Apple Color Emoji (emoji props render in headless Chrome)"
+# Pillow for scripts/thumbnail.py, in its own venv (a global ~/.pip config may point at a dead registry, hence --isolated)
+VENV="$HOME/.cache/facts-shorts/venv"
+if [ -x "$VENV/bin/python" ] && "$VENV/bin/python" -c "import PIL" 2>/dev/null; then
+  echo "ok   Pillow venv $VENV (thumbnails)"
+else
+  mkdir -p "$HOME/.cache/facts-shorts" && python3 -m venv "$VENV" \
+    && "$VENV/bin/pip" install -q --isolated --index-url https://pypi.org/simple pillow \
+    && echo "ok   Pillow installed in $VENV (thumbnails)" || { echo "MISSING Pillow venv ($VENV): thumbnails will not build"; ok=0; }
+fi
+[ -f "/System/Library/Fonts/Supplemental/Impact.ttf" ] && echo "ok   Impact font (thumbnails)" || { echo "MISSING Impact.ttf (thumbnails)"; ok=0; }
 [ -f "$DIR/channel.json" ] && echo "ok   $DIR/channel.json" || echo "note no channel.json yet: the plugin defaults apply (copy one from the README to change name, avatar, voice)"
 if grep -qs '^GEMINI_FREE_KEY=.' "$HOME/.config/facts-shorts/.env" "$HOME/.config/football-stories/.env"; then
   echo "ok   GEMINI_FREE_KEY configured (free Gemini TTS voices)"

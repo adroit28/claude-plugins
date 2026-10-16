@@ -13,7 +13,7 @@ AI voice, and a 2D animated explainer with real public-domain photos, built with
 | `/facts-shorts:script` | Beats table (hook → twist → payoff, each beat leading to the next), iterated with you, then `story.v1.json`: caption `text` and spoken `tts` per line (numbers as words, pauses, CAPS emphasis). Sources stay in verify.md. |
 | `/facts-shorts:narrate` | No auditions: one full take with `en-in-commercial-1`, pace 1.0, word timings from the pauses in the take (`segalign.py`). |
 | `/facts-shorts:video` | Storyboard for your OK, Commons photos (downloaded only after your yes, licences logged), a 2D Remotion scene on the kit, synthesized sound effects, render, −14 LUFS, frame and loop checks. |
-| `/facts-shorts:metadata` | Titles, Hinglish + English description with sources and photo credits, hashtags, pinned comment, posting slot, "Narration voice is AI-generated." |
+| `/facts-shorts:metadata` | Runs automatically after every video and every revision (also on its own): ONE title, ONE short engagement-first description (no "Sources:"; credits only where a CC BY / BY-SA licence or the Noto emoji needs them), 10-15 tags, pinned comment, upload settings, a "Before you upload" checklist, and a vertical 1080x1920 thumbnail built from the video's own assets (`scripts/thumbnail.py` + `thumbnail.json`). |
 | `/facts-shorts:revise` | Numbered feedback → the next version (story, scene snapshot, mp4), re-voicing only when the words change. |
 | `/facts-shorts:make` | All of it in order, with approval stops and a fresh-session handoff prompt after the heavy steps. |
 | `facts-shorts:fact-finder` (agent) | The cheap evidence collector behind research and revise. |
@@ -38,7 +38,7 @@ Step-by-step setup and use: [`gemini/GUIDE.md`](gemini/GUIDE.md).
 ```
 
 Requirements: macOS, Homebrew `ffmpeg`, Node + npm (Remotion renders in headless Chrome, which it
-downloads on first render), Python 3 (scripts are stdlib only), and the OFL fonts Anton and Barlow
+downloads on first render), Python 3 (scripts are stdlib only, except `thumbnail.py`, which needs Pillow: `scripts/setup.sh` makes a venv at `~/.cache/facts-shorts/venv`, installing with `--isolated` from pypi.org), and the OFL fonts Anton and Barlow
 Condensed (ExtraBold, SemiBold) in `<content>/fonts/`. `scripts/setup.sh` checks everything.
 
 ## Content folder
@@ -51,7 +51,8 @@ IDEAS.md          topic ledger
 fonts/            Anton-Regular.ttf, BarlowCondensed-ExtraBold.ttf, BarlowCondensed-SemiBold.ttf
 cost_log.jsonl    one line per cost report
 <slug>/           verify.md, story.vN.json, src/ (photos + sources.json), build/, anim/, <slug>_vN.mp4,
-                  metadata.md, notes.md, NEXT.md
+                  metadata.md, thumbnail.json, thumbnail-<slug>.jpg (vN: metadata.vN.md, thumbnail-<slug>_vN.jpg),
+                  notes.md, NEXT.md
 ```
 
 `channel.json` (all keys optional; these are the defaults):
