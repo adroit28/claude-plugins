@@ -26,12 +26,12 @@ anim/
 | `at(line, word, nth?)` / `endOf(...)` | start / end of a word by 0-based index (negative from the line end) or caption text without punctuation (`"Ahoy!"` → `"ahoy"`, `"hello-girls"` → `"hellogirls"`); `nth` for a repeat in the line |
 | `lineStart(line)`, `lineEnd(line)` | first start / last end in a line |
 | `WORDS` | every word `{line, i, w, start, end}` |
-| `END`, `OUTRO_AT`, `DURATION_S`, `LAST_T` | last spoken word, badge start (END + 0.05), length incl. the 3 s badge, time of the last frame |
+| `END`, `OUTRO_AT`, `DURATION_S`, `LAST_T` | last spoken word, badge start (END + 0.05), length incl. the 3 s badge (or the 1 s tail when `video.outro` is false), time of the last frame |
 
-Word times come from segalign.py (pause segments, words spread by length inside each), so a word
-inside a long phrase can be ±0.2 s off. Anchor big moments to the **first word after a pause**
-(line starts, words after a comma) where timing is exact; for mid-phrase words, use the word and
-check the frame.
+Word times come from whisperalign.py (whisper large-v3 word timestamps, snapped to pauses), so
+mid-phrase words are reliable to about ±0.1 s. On the segalign fallback (`narration.words_note` says
+"pause-segment") a word inside a long phrase can be 1-2 s off: anchor big moments to the **first word
+after a pause** there. Either way, check the frame at each key word (`anim.py still --at`).
 
 ## kit/props.tsx
 
@@ -57,7 +57,7 @@ check the frame.
 
 kit/anim.ts: `ramp(t,a,b,from,to,ease)`, `pulse(t,a,up,hold,down)`, `shown(t,a,b,in,out)`, `pop(t,at)`.
 kit/overlays.tsx: `Caption` (Short.tsx draws it; 2 words, y 1330), `Counter`, `Tag`, `STROKE(px)`.
-kit/Outro.tsx: `SubscribeBadge`, `OUTRO_S = 3.0` (min 2.5), name/tagline/avatar from `src/channel.json`.
+kit/Outro.tsx: `SubscribeBadge`, `OUTRO_S = 3.0` (min 2.5), name/tagline/avatar from `src/channel.json`. Story `video.outro: false` → `OUTRO_ON` false, no badge, `OUTRO_S = 1.0` (a tail for the loop-in); `OUTRO_AT` still marks the end of speech.
 
 ## Patterns (from hello-phone.tsx)
 
@@ -97,7 +97,8 @@ Use these to stop a Short feeling like a slideshow. Rule of thumb: every beat mo
 
 | Component | Use |
 |---|---|
-| `Card kb drift punch` | Photo push-in (`kb` 0.12-0.16), sideways drift in px, `punch={[T.word]}` = fast +8 % push on a word; `pos` is the focus point |
+| `Card kb drift punch` | Photo push-in (`kb` 0.12-0.16), sideways drift in px, `punch={[T.word]}` = fast +8 % push on a word; `pos` is the focus point. Since 0.11.0 a Card is a 1-2.5 s proof shot, not a beat (`worlds.md`) |
+| `Cutout src floor h x` | (0.11.0, `kit/cinema.tsx`) a cut-out from `scripts/cutout.py` standing in the drawn set: bottom on the drawn floor at y `floor`, `h` px tall, rises in at `a` (`from` up/left/right/fade), breathes and sways, contact shadow, `punch` word times, `face="left"` mirrors, `fadeBottom` 0.1-0.25 feathers a bust's straight edge (or draw a table/counter after it). Put it in the same rig layer as the floor |
 | `Cam keys punch` | Wrap a diagram or beat: eased zoom/pan keyframes `{at, s, x, y}`, `punch` times. Keep zoom <= 1.1 or edge labels clip |
 | `Kinetic text a b` | A word as the whole picture, slams in with shake; `strikeAt` draws a red strike-through (a myth), `sub` a small line under it. `\n` = stacked lines |
 | `Draw d a b` | SVG path that draws itself with a glowing head (a path, a zigzag spark) |

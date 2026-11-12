@@ -12,7 +12,7 @@ import options from "./options.json";
 const opt = options as unknown as { captions?: boolean; hotCaptions?: boolean; hot?: [string, number][]; grain?: number };
 
 // The Short: background, narration, the topic's 2D scene (src/Scene.tsx), word-timed captions,
-// then the like & subscribe badge. Topic code lives only in Scene.tsx. There is no 3D canvas, so
+// then the like & subscribe badge (unless the story sets video.outro false). Topic code lives only in Scene.tsx. There is no 3D canvas, so
 // every layer is an absolutely positioned div over the whole 1080x1920 frame (a Scene may drop one
 // opt-in 3D beat in with kit/hero3d).
 export const Short = () => {

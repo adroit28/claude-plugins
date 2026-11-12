@@ -15,8 +15,10 @@ was "much, much better". (Talking-head and real-footage edits keep their own res
 
 ## 2. The first 3 seconds are a visual hook
 
-Never rely on the audio hook alone. Frame 0 is the feed thumbnail and must already look alive. Pick one or combine:
-- the key photo **filmed**: a push-in with a tilt along the subject on its word (`CamPhoto`), a faster foreground strip, drifting wisps, a pulsing flare, a light sweep;
+Never rely on the audio hook alone. Frame 0 is the feed thumbnail and must already look alive. Since 0.11.0 the hook is part of the drawn world
+(`worlds.md`): the hero object with the hook's number already on it (Burj 2: the 29% ring on the spire at frame 0) is the first choice. Pick one or combine:
+- the **drawn hero with the claim on it**: the ring, bracket or meter that the first line is about, already moving;
+- the key photo **filmed** (a real place as a proof shot, handing over to the drawn world by about 3 s): a push-in with a tilt along the subject on its word (`CamPhoto`), a faster foreground strip, drifting wisps, a pulsing flare, a light sweep;
 - **the hit word lands visually**: glitch + shake + flash + stamp (`Glitch`, `Shake`, `Flash`, `Stamp`) on the boring/shocking word, then a whip-pan or flash-cut on the turn (`Transition whip`);
 - a **number that builds**: a slot-machine flip through the digits with ticks and a riser, glowing on its word, exploding on the payoff word (`SlotCounter`, `slotTicks`, `Burst`, `Confetti`);
 - a 3D-look title with light sweeps (`Title3D`).

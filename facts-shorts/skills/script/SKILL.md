@@ -58,6 +58,6 @@ description: Write the Hinglish (Roman script) narration for a facts-channel Sho
 ## Hard rules
 
 - No claim in the script that verify.md doesn't mark VERIFIED (or present as myth/hedged interpretation).
-- Roman-script Hinglish only; mostly English words, light Hindi glue.
+- Roman-script Hinglish only; mostly English words, light Hindi glue. Complete sentences with natural transitions, never clipped fragments (see style.md); self-check every line for a subject, a verb and a link to the previous line before showing the table.
 - No source citations in the story file (the user's rule); sources stay in verify.md.
 - Versions only go up: after narration exists, script changes go through `revise` (story.v2.json).

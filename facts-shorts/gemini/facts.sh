@@ -71,7 +71,7 @@ case "$cmd" in
     need_slug "${1:-}"; st="$(latest_story "$1")"
     python3 "$S/validate.py" "$st" || { echo "fix the errors first (paste them into the Facts Script skill)" >&2; exit 1; }
     echo; python3 "$S/tts.py" "$st"
-    echo; python3 "$S/segalign.py" "$st"
+    echo; python3 "$S/whisperalign.py" "$st" || { echo "whisper unavailable: timing from the pauses instead"; python3 "$S/segalign.py" "$st"; }
     wav="$(python3 -c 'import json,sys,pathlib; p=pathlib.Path(sys.argv[1]); print(p.parent / json.loads(p.read_text())["narration"]["audio"])' "$st")"
     echo; echo "audio: $wav"; open "$wav" || true
     echo "Listen for names and Hindi words said wrong. All good? In Claude Code: /facts-shorts:video $st" ;;

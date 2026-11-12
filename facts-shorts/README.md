@@ -11,8 +11,8 @@ AI voice, and a 2D animated explainer with real public-domain photos, built with
 | `/facts-shorts:ideas` | Topic cards (hook question, twist, payoff, category, why Indian viewers care, myth to check) and a ledger, `IDEAS.md`, so a topic is never pitched or made twice. |
 | `/facts-shorts:research` | Sends the legwork to the `fact-finder` agent (Haiku): opened pages, a verbatim quote and URL per claim, myths and who debunked them, Commons image candidates with licences. The session model re-checks the key claims and writes `verify.md`: verified / myth / interpretation / unverified. |
 | `/facts-shorts:script` | Beats table (hook → twist → payoff, each beat leading to the next), iterated with you, then `story.v1.json`: caption `text` and spoken `tts` per line (numbers as words, pauses, CAPS emphasis). Sources stay in verify.md. |
-| `/facts-shorts:narrate` | No auditions: one full take with `en-in-commercial-1`, pace 1.0, word timings from the pauses in the take (`segalign.py`). |
-| `/facts-shorts:video` | Storyboard for your OK, Commons photos (downloaded only after your yes, licences logged), a 2D Remotion scene on the kit, synthesized sound effects, render, −14 LUFS, frame and loop checks. |
+| `/facts-shorts:narrate` | No auditions: one full take with `en-in-commercial-1`, pace 1.0, word timings from the cached whisper large-v3 (`whisperalign.py`), from the pauses (`segalign.py`) if whisper is unavailable. |
+| `/facts-shorts:video` | Storyboard for your OK (one drawn world per Short: the drawing acts out every line), Commons photos as short proof shots or cut-outs (downloaded only after your yes, licences logged), a 2D Remotion scene on the kit, synthesized sound effects, render, −14 LUFS, frame and loop checks. |
 | `/facts-shorts:metadata` | Runs automatically after every video and every revision (also on its own): ONE title, ONE short engagement-first description (no "Sources:"; credits only where a CC BY / BY-SA licence or the Noto emoji needs them), 10-15 tags, pinned comment, upload settings, a "Before you upload" checklist, and a vertical 1080x1920 thumbnail built from the video's own assets (`scripts/thumbnail.py` + `thumbnail.json`). |
 | `/facts-shorts:revise` | Numbered feedback → the next version (story, scene snapshot, mp4), re-voicing only when the words change. |
 | `/facts-shorts:make` | All of it in order, with approval stops and a fresh-session handoff prompt after the heavy steps. |
@@ -74,9 +74,17 @@ Hinglish; CAPS words get emphasis, `...` and `<short pause>` give pauses. Free-t
 used to improve Google products. `gemini-paid:<voice>` (~₹0.65 per 30 s) only when you ask;
 `own:<file>` for your own recording.
 
-## Why word timing comes from pauses
+## Word timing: whisper first, pauses as fallback
 
-English Whisper models translate Hinglish instead of transcribing it ("It was a phone call that
+Since 0.12 `whisperalign.py` times the words: faster-whisper large-v3 (already cached; loaded with
+`local_files_only`, never downloaded) transcribes each pause-to-pause chunk of the take with
+language "en" and the nearby tts text as the prompt, which makes it transcribe Hinglish instead of
+translating it; the heard words are mapped onto the caption words and snapped to the pauses. The
+segalign estimates below drifted up to 2-3 s on two Shorts (paper-fold-103, burj-sewage), because a
+Gemini take can run 10-15 s with no pause. If no python with faster-whisper or no cached model is
+found, whisperalign exits with code 3 and narrate falls back to segalign.
+
+The fallback: plain English Whisper (no prompt) translates Hinglish instead of transcribing it ("It was a phone call that
 said hello..."), so their word times are wrong. `segalign.py` finds the speech segments between
 pauses (ffmpeg silencedetect), assigns the script's words to segments with a small dynamic
 programme (phrase lengths vs segment lengths, line breaks at the longer pauses), and spreads the
@@ -89,5 +97,5 @@ ever downloaded.
 
 Verified facts only (sources in verify.md, none in the story file) · downloads only after an
 explicit yes · public-domain photos and drawn graphics over generated people · one free take per
-request · versions only go up · every video ends with a 3 s like & subscribe card ·
+request · versions only go up · the like & subscribe card (3 s) is asked every time (off = clean loop) ·
 "Narration voice is AI-generated." in every description.

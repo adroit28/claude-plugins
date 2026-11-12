@@ -16,7 +16,8 @@
    phone ring) -> build/<audio>_lead<ms>.wav, and shifts every word by S.
 
 Writes build/segments.json (segment -> line, first/last word, text: read it, and if a group is in
-the wrong segment, edit i0/i1/line there and re-run with --segments) and build/words_segments.json,
+the wrong segment, edit i0/i1/line there and re-run with --segments; a segment that runs into the
+next line has line/i0 + line_end/i1_end instead of i1) and build/words_segments.json,
 and sets narration.audio / narration.words / narration.lead in the story.
 
 --anchors: a python that has faster-whisper. small.en is loaded with local_files_only (never
@@ -156,7 +157,12 @@ def main():
     if a.segments:
         m = json.loads(st.p(a.segments).read_text())
         segs = [(s["start"], s["end"]) for s in m["segments"]]
-        groups = [None if s.get("line") is None else (idx[(s["line"], s["i0"])], idx[(s["line"], s["i1"])] + 1) for s in m["segments"]]
+        def last(s):  # a segment that runs into the next line ends at (line_end, i1_end); otherwise at (line, i1)
+            if "line_end" in s:
+                if "i1_end" not in s: sys.exit("segments.json: a segment with line_end needs i1_end (its last word in that line)")
+                return s["line_end"], s["i1_end"]
+            return s["line"], s["i1"]
+        groups = [None if s.get("line") is None else (idx[(s["line"], s["i0"])], idx[last(s)] + 1) for s in m["segments"]]
         flat = [k for g in groups if g for k in range(*g)]
         if flat != list(range(len(words))): sys.exit("segments.json must cover every word once, in order (got %d of %d)" % (len(flat), len(words)))
         score = None

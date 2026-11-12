@@ -6,7 +6,7 @@ this file is the writing guide. When the two disagree, channel.json wins.
 ## Format
 
 - **Promise:** the surprising story behind something viewers see every day. India first, broad topics.
-- **Length:** aim 40–45 s of narration (≈ 120–135 words at pace 1.0), hard max 60 s (≈ 175 words), then the 3 s like & subscribe card.
+- **Length:** aim 40–45 s of narration (≈ 120–135 words at pace 1.0), hard max 60 s (≈ 175 words), then the 3 s like & subscribe card if the user wants one (the video step asks).
 - **Shape:** hook question → twist → payoff. 5–8 lines, one idea per line, and every line must lead
   into the next (a reason, a "but", a consequence). If a line could be removed without the story
   breaking, remove it.
@@ -20,6 +20,16 @@ this file is the writing guide. When the two disagree, channel.json wins.
 
 - Hinglish in Roman script: mostly English words, Hindi as glue ("toh", "hi", "matlab", "kyunki",
   "socho", "haan", "par"). Never heavy literal Hindi ("dhwani", "aavishkaar"), never Devanagari.
+- **Full sentences, always.** Every line is a complete spoken sentence with a subject and a verb, joined to the
+  previous line by a natural transition ("aur", "lekin", "tabhi", "isliye", "phir", "toh"). Never clipped
+  fragments or telegraph style ("Tum udaoge." must be "Tumhe plane udana padega."; "Ek farsh par, ek seat pe
+  jhuka hua." must read like something a person would say). Short is fine; incomplete is not. Fragments are
+  allowed only as a deliberate one-word beat ("Silence.", "Boom.") and at most once per script.
+- **Light Hindi only.** English carries nouns and verbs people already say in English (plane, pilot, radio,
+  alarm, controls); Hindi is just the glue (hai, ho, toh, par, aur, ki, lekin). No literary or rare Hindi
+  ("ekmaatra", "aavishkaar", "dhwani"; "sannata" for "silence" is borderline, say "silence"). If a word isn't
+  something a Mumbai/Delhi friend says in daily chat, swap in the English one.
+- Check verb meaning: say what the thing does ("plane udana", not "tum udaoge").
 - Write for the ear: short phrases with natural pause points (commas, "..."). Names and years are
   the anchors viewers remember.
 - `text` is the caption (digits are fine: "1877", "10-20 feet"); `tts` is what the voice reads:

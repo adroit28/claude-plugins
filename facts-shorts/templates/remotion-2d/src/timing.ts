@@ -1,7 +1,7 @@
 import words from "./words.json";
 import { OUTRO_S } from "./kit/Outro";
 
-// Word times (s) from the story's narration.words (segalign.py), copied to src/words.json by anim.py.
+// Word times (s) from the story's narration.words (whisperalign.py, or segalign.py as fallback), copied to src/words.json by anim.py.
 export type Word = { line: string; i: number; w: string; start: number; end: number };
 export const WORDS: Word[] = (words as { words?: Word[] }).words ?? (words as unknown as Word[]);
 export const FPS = 30;

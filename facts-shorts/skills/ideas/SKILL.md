@@ -37,7 +37,7 @@ starts (fresh session or here).
    Twist: <the surprising turn, to verify>
    Payoff: <last line idea>
    Why India cares: <seen daily, a festival, money, school memory...>
-   Visuals: <public-domain photo / emoji / diagram ideas>
+   World: <A hero object / B track / C character / D drawn set + cut-outs, and the one thing the camera stays on (video/references/worlds.md)>
    Myth to check: <popular false version, if any>
    Risk: <thin sources, sensitive (religion, caste, politics), hard to show>
    ```

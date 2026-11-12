@@ -211,7 +211,7 @@ def main():
     n["take"] = str(take.relative_to(st.dir))
     n["audio_raw"] = str(out.relative_to(st.dir))
     for k in ("audio", "words"): n.pop(k, None)
-    st.save(); print("story updated:", st.path.name, "-> next: segalign.py")
+    st.save(); print("story updated:", st.path.name, "-> next: whisperalign.py (fallback segalign.py)")
 
 
 if __name__ == "__main__":

@@ -1,12 +1,16 @@
 import { Easing, interpolate } from "remotion";
 import { ramp } from "./anim";
 import channel from "../channel.json";
+import options from "../options.json";
 
 // Like & subscribe badge after the last narration word. No voice. OUTRO_S is the one place its
 // length is set: timing.ts adds it to the Short's duration, and the badge is gone on the last
 // frame so the loop back to frame 0 stays clean. Name, tagline and avatar come from
 // src/channel.json, which anim.py copies from the content folder's channel.json.
-export const OUTRO_S = 3.0; // channel rule: on screen 2.5 s at the very least, 3 s by default
+// Story "video": {"outro": false} (asked every time) drops the badge: OUTRO_S becomes a 1 s tail after the last
+// word, so the hook prop can come back and the last frame matches frame 0 without a card over it.
+export const OUTRO_ON = (options as { outro?: boolean }).outro !== false;
+export const OUTRO_S = OUTRO_ON ? 3.0 : 1.0; // with the card: on screen 2.5 s at the very least, 3 s by default
 const C = channel as { name?: string; tagline?: string; avatar?: string };
 export const CHANNEL = C.name || "Like & Subscribe";
 export const HANDLE = C.tagline || "for more surprising stories";
@@ -25,7 +29,7 @@ const Thumb = ({ color }: { color: string }) => (
 
 export const SubscribeBadge = ({ t, start }: { t: number; start: number }) => {
   const u = t - start;
-  if (u < 0 || u > OUTRO_S) return null;
+  if (!OUTRO_ON || u < 0 || u > OUTRO_S) return null;
   const inS = interpolate(u, [0, 0.28], [0.7, 1], { ...clamp, easing: back });
   const outK = ramp(u, OUTRO_S - 0.28, OUTRO_S - 0.04, 0, 1, Easing.in(Easing.cubic));
   const opacity = ramp(u, 0, 0.12) * (1 - outK);

@@ -21,6 +21,8 @@ I=-14:TP=-1.5:LRA=11, video stream copied, AAC 192k, +faststart.
 0.8.0 story options ("video" block, all optional): "captions": false | "hotCaptions": true (word-by-word captions, the
 story's CAPS words hot; "hot": ["galti", "L3:dhakel", "L5:nahi#2"] overrides them) | "music": true (a synthesized bed,
 ducked under the narration, mixed in at render) | "grain": true or 0.02-0.08 (film grain, default off: it bloats the file).
+0.11.1: "outro": false drops the like & subscribe card (a 1 s tail after the last word instead of the 3 s card, so the
+loop back to frame 0 is clean; default true).
 sync writes them to src/options.json; render also warns when an sfx peak lands on a HOT word (sfxprobe.mjs).
 
 0.9.0 checks (dynamic by default): `check` also prints (a) the VOICE vs SFX balance (raw render minus narration: voice LUFS, sfx LUFS, the gap in LU, the
@@ -104,7 +106,7 @@ def hot_labels(st, hot):
 def sync(st):
     d = anim_dir(st); nar = st.data["narration"]
     if not nar.get("audio") or not nar.get("words"):
-        sys.exit("story has no narration.audio / narration.words: run tts.py and segalign.py first")
+        sys.exit("story has no narration.audio / narration.words: run tts.py and whisperalign.py (or segalign.py) first")
     (d / "public").mkdir(parents=True, exist_ok=True); (d / "src").mkdir(parents=True, exist_ok=True)
     shutil.copyfile(st.p(nar["audio"]), d / "public" / "narration.wav")
     shutil.copyfile(st.p(nar["words"]), d / "src" / "words.json")
@@ -114,7 +116,8 @@ def sync(st):
     hot = hot_words(st) if vid.get("hotCaptions") else []
     grain = vid.get("grain", 0); grain = 0.06 if grain is True else min(float(grain or 0), 0.08)
     (d / "src" / "options.json").write_text(json.dumps({"captions": vid.get("captions", True), "hotCaptions": bool(vid.get("hotCaptions")),
-                                                        "hot": hot, "music": bool(vid.get("music")), "grain": grain}))
+                                                        "hot": hot, "music": bool(vid.get("music")), "grain": grain,
+                                                        "outro": vid.get("outro", True) is not False}))
     if hot: print("hot words:", " ".join("%s:%s" % (l, w) for l, w in hot_labels(st, hot)))
     (d / "src" / "channel.json").write_text(json.dumps({k: ch[k] for k in ("name", "tagline", "avatar")}, ensure_ascii=False))
     imgs = [p for p in sorted((st.dir / "src").glob("*")) if p.suffix.lower() in IMG] if (st.dir / "src").exists() else []

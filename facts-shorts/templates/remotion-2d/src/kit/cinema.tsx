@@ -1,7 +1,7 @@
 import React from "react";
 import { Easing, Img, interpolate, staticFile } from "remotion";
 import { ramp, pop } from "./anim";
-import { PIC_TOP, GOLD, PAPER, clamp } from "./props";
+import { PIC_TOP, GOLD, PAPER, clamp, vis } from "./props";
 
 // Dynamic-by-default helpers (0.9.0). Nothing here is required; a Scene opts in. The rule they serve: no beat is a still picture.
 // Every beat has a camera, parallax layers or particles moving ALL the time, and the storyboard says what moves.
@@ -9,6 +9,7 @@ import { PIC_TOP, GOLD, PAPER, clamp } from "./props";
 //   CamPhoto  a photo that is filmed: push, tilt, roll, a faster foreground strip, drifting wisps, dust, a pulsing flare, a light sweep.
 //   SlotCounter  a digit that flips through 1-2-3 and lands, then glows and can explode.
 //   Wisps / Dust / Stars / Cloud  ambient movers for skies and photos.  mix / rnd  colour mix (hex or rgb()) and a seeded random.
+//   Cutout    (0.11.0) a cut-out person/object (scripts/cutout.py) standing INSIDE a drawn scene: world D in references/worlds.md.
 
 export const rnd = (i: number, s = 1) => { const v = Math.sin(i * 91.7 + s * 17.3) * 43758.5453; return v - Math.floor(v); };
 export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -135,5 +136,39 @@ export const SlotCounter = ({ t, a, x = 540, y = 790, w = 300, h = 400, digits =
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,.65), rgba(0,0,0,0) 28%, rgba(0,0,0,0) 72%, rgba(0,0,0,.65))" }} />
       </div>
     </div>
+  );
+};
+
+// ---- a cut-out standing inside a drawn scene (0.11.0, world D) -----------------------------------------------------
+// src = a PNG from scripts/cutout.py (trimmed, transparent). Bottom-anchored on a drawn floor at y `floor`, `h` px tall,
+// centred on x. It rises from behind the floor at `a` (or slides in from a side), breathes and sways slightly so it never
+// sits still, casts a soft contact shadow, and fades by b + 0.3. `punch` = word times for a quick +6% lean-in;
+// `face` = "left" mirrors it so it looks into the scene. Put it in the same rig layer as the floor so the camera moves both.
+// A head-and-shoulders photo ends in a straight cut: hide that edge behind a drawn table/counter/frame drawn AFTER it, or
+// feather it with `fadeBottom` (0.1-0.25 = share of the height that fades out; then shadow={0}).
+export const Cutout = ({ t, a, b, src, x = 540, floor = 1180, h = 760, from = "up", face, punch = [], rim = "rgba(255,255,255,.35)", shadow = 0.45, fadeBottom = 0 }: {
+  t: number; a: number; b: number; src: string; x?: number; floor?: number; h?: number; from?: "up" | "left" | "right" | "fade";
+  face?: "left"; punch?: number[]; rim?: string; shadow?: number; fadeBottom?: number;
+}) => {
+  if (!vis(t, a, b + 0.3)) return null;
+  const e = ramp(t, a, a + 0.45, 0, 1, Easing.out(Easing.back(1.4)));
+  const out = ramp(t, b, b + 0.3);
+  const dy = from === "up" ? Math.max(0, 1 - e) * h * 0.9 : 0;   // the back-ease overshoot must not lift it off the floor
+  const dx = from === "left" ? (e - 1) * 700 : from === "right" ? (1 - e) * 700 : 0;
+  const op = (from === "fade" ? e : Math.min(1, e * 3)) * (1 - out);
+  const breathe = 1 + 0.012 * Math.sin((t - a) * 2.1);
+  const sway = 0.8 * Math.sin((t - a) * 0.9);
+  const p = punch.reduce((m, w) => Math.max(m, ramp(t, w, w + 0.12) * (1 - ramp(t, w + 0.3, w + 0.6))), 0);
+  return (
+    <>
+      <div style={{ position: "absolute", left: x + dx - h * 0.32, top: floor - 18, width: h * 0.64, height: 36, borderRadius: "50%",
+        background: `radial-gradient(closest-side, rgba(0,0,0,${shadow}), rgba(0,0,0,0))`, opacity: op * e }} />
+      <div style={{ position: "absolute", left: 0, right: 0, top: floor - h * 1.25, height: h * 1.25, overflow: "hidden" }}>
+        <Img src={staticFile(src)} style={{ position: "absolute", left: "50%", bottom: 0, height: h, width: "auto", opacity: op,
+          transformOrigin: "50% 100%", filter: `drop-shadow(0 0 3px ${rim})`,
+          ...(fadeBottom > 0 ? { maskImage: `linear-gradient(to bottom, #000 ${100 - fadeBottom * 100}%, transparent)`, WebkitMaskImage: `linear-gradient(to bottom, #000 ${100 - fadeBottom * 100}%, transparent)` } : {}),
+          transform: `translateX(calc(-50% + ${x - 540 + dx}px)) translateY(${dy}px) scale(${breathe * (1 + 0.06 * p)}, ${1 + (breathe - 1) * 1.6 + 0.06 * p}) rotate(${sway}deg)${face === "left" ? " scaleX(-1)" : ""}` }} />
+      </div>
+    </>
   );
 };

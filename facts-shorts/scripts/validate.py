@@ -73,11 +73,11 @@ def main():
     if a.stage == "video":
         nar = d["narration"]
         for k in ("audio", "words"):
-            if not nar.get(k) or not st.p(nar[k]).exists(): err.append("narration.%s missing: run tts.py then segalign.py" % k)
+            if not nar.get(k) or not st.p(nar[k]).exists(): err.append("narration.%s missing: run tts.py then whisperalign.py (or segalign.py)" % k)
         if nar.get("words") and st.p(nar["words"]).exists():
             got = {(w["line"], w["i"]) for w in json.loads(st.p(nar["words"]).read_text())}
             need = {(l, i) for l, i, _ in st.script_words()}
-            if got != need: err.append("words file does not match the script (%d vs %d words): re-run segalign.py" % (len(got), len(need)))
+            if got != need: err.append("words file does not match the script (%d vs %d words): re-run whisperalign.py (or segalign.py)" % (len(got), len(need)))
         an = st.dir / d.get("anim", {}).get("dir", "anim")
         if not (an / "src" / "Scene.tsx").exists(): err.append("no anim project: run anim.py init")
         log = st.dir / "src" / "sources.json"
