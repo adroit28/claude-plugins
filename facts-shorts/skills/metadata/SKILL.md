@@ -58,7 +58,7 @@ If `thumbnail.py` says Pillow is missing, run `bash ${CLAUDE_PLUGIN_ROOT}/script
     - the thumbnail path (and its text);
     - **Before you upload**: the flags that apply;
     - the cost lines for this step.
-    Then stop and ask what next; do not upload or publish.
+    Then stop and ask what next, offering: `Upload it? /yt-insights:upload <folder> <time>` (an offer only; never start an upload yourself).
 
 ## Called from other skills
 
@@ -71,4 +71,4 @@ If `thumbnail.py` says Pillow is missing, run `bash ${CLAUDE_PLUGIN_ROOT}/script
 - `Narration voice is AI-generated.` is always in the description (exact text).
 - Credits only where a licence requires them, and they match `src/sources.json`.
 - The thumbnail is built from the video's own assets, vertical 1080x1920, under 2 MB, and was looked at before hand-over.
-- Nothing is uploaded or published by this skill. Earlier metadata and thumbnails are never overwritten or regenerated unasked.
+- Nothing is uploaded or published by this skill; uploading is `/yt-insights:upload`, and only when the user asks. Earlier metadata and thumbnails are never overwritten or regenerated unasked.

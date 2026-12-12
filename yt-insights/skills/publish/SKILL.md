@@ -1,13 +1,12 @@
 ---
 name: publish
-description: Push a finished thumbnail, title, description, tags or caption file to a video that is already on the user's YouTube channel. Use when the user says "set this thumbnail on the video", "update the title on YouTube", "change the description on my channel", "upload these captions", or asks to apply metadata directly instead of pasting it into Studio.
+description: Push a finished thumbnail, title, description, tags or caption file to a video already on the user's YouTube channel (new uploads go to /yt-insights:upload). Use when the user says "set this thumbnail on the video", "update the title on YouTube", "change the description on my channel", "upload these captions", or asks to apply metadata directly instead of pasting it into Studio.
 ---
 
 # Publish changes to a video
 
-The only skill in this plugin that writes to YouTube. It edits videos the
-user has already uploaded; it never uploads videos, never changes privacy or
-schedule, never deletes anything. It uses its own token
+One of the two skills in this plugin that write to YouTube (the other is `upload`). It edits videos the
+user has already uploaded. New uploads and schedules are `/yt-insights:upload`. It never deletes anything. It uses its own token
 (`secrets/token-write.json`, scope `youtube.force-ssl`); the read-only token
 the other skills use is not touched.
 
@@ -66,5 +65,8 @@ swipe feed.
 
 - Dry run first, every time. Do not chain `--yes` onto a first attempt.
 - One video per command. No loops over the channel.
-- If the user asks to change privacy, schedule, delete or upload, say the
-  plugin does not do that and point them to Studio.
+- Never delete. Never change privacy or schedule here; new uploads are `/yt-insights:upload`.
+
+## Upload + schedule a new video
+
+Moved to `/yt-insights:upload` (2026-12-12): metadata parsing, confirmation card, Studio route, API fallback.

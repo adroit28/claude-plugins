@@ -9,8 +9,13 @@ Usage:
   publish.py --project-dir DIR thumbnail --video ID --file thumb.png [--yes]
   publish.py --project-dir DIR metadata  --video ID [--title T] [--description D | --description-file F] [--tags "a,b"] [--yes]
   publish.py --project-dir DIR captions  --video ID --file subs.srt [--lang en] [--name ""] [--yes]
+  publish.py --project-dir DIR upload    --file v.mp4 --title T --description-file F [--tags "a,b"] [--category 27]
+             [--lang hi] [--publish-at "2026-12-12 16:30"] [--tz Asia/Kolkata] [--synthetic] [--thumbnail t.jpg] [--yes]
 
-Never changes privacy status, never deletes, never uploads videos.
+upload (added 2026-12-12 at the user's request): a new video, private, or scheduled with --publish-at (YouTube makes
+it public at that time). CAVEAT: YouTube locks videos uploaded through the API from an UNAUDITED Cloud project to
+private, so a schedule never goes public until the project passes YouTube's API audit. For a real scheduled
+upload today use YouTube Studio in the user's Chrome (the publish skill's Studio route). Never deletes anything.
 """
 import argparse, json, os, sys
 from datetime import datetime, timezone
@@ -25,7 +30,7 @@ from googleapiclient.http import MediaFileUpload
 
 WRITE_SCOPES = ["https://www.googleapis.com/auth/youtube.force-ssl"]
 MAX_THUMB = 2 * 1024 * 1024
-QUOTA = {"thumbnail": 50, "metadata": 50, "captions_insert": 400, "captions_update": 450}
+QUOTA = {"upload": 1600, "thumbnail": 50, "metadata": 50, "captions_insert": 400, "captions_update": 450}
 ROOT = SECRETS = DATA = None
 
 
@@ -208,6 +213,55 @@ def cmd_captions(yt, a):
     print(json.dumps({"ok": True, "video": a.video, "captionId": r["id"], "status": r["snippet"].get("status")}, indent=2))
 
 
+def cmd_upload(yt, a):
+    from zoneinfo import ZoneInfo
+    p = Path(a.file)
+    if not p.exists():
+        sys.exit(f"no such file: {p}")
+    desc = Path(a.description_file).read_text() if a.description_file else (a.description or "")
+    tags = [t.strip() for t in (a.tags or "").split(",") if t.strip()]
+    if len(a.title) > 100 or any(c in a.title for c in "<>"):
+        sys.exit("title must be <= 100 chars with no < or >")
+    if len(desc) > 5000:
+        sys.exit(f"description is {len(desc)} chars; limit 5000")
+    status = {"privacyStatus": "private", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": bool(a.synthetic)}
+    when = "private (no schedule)"
+    if a.publish_at:
+        local = datetime.strptime(a.publish_at, "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(a.tz))
+        if local <= datetime.now(timezone.utc):
+            sys.exit(f"--publish-at {local.isoformat()} is in the past")
+        status["publishAt"] = local.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+        when = f"scheduled public at {local.isoformat()} ({status['publishAt']})"
+    body = {"snippet": {"title": a.title, "description": desc, "tags": tags, "categoryId": a.category,
+                        "defaultLanguage": a.lang, "defaultAudioLanguage": a.lang}, "status": status}
+    print(f"file    : {p}  {p.stat().st_size/1024/1024:.1f} MB")
+    print(f"title   : {a.title}")
+    print(f"tags    : {', '.join(tags)}")
+    print(f"category: {a.category}  lang: {a.lang}  made for kids: no  synthetic: {'yes' if a.synthetic else 'no'}")
+    print(f"when    : {when}")
+    print(f"quota   : {QUOTA['upload']} units (+50 for the thumbnail)")
+    print("CAVEAT  : an unaudited Cloud project's uploads are locked private by YouTube; the schedule only works after the audit")
+    if not a.yes:
+        print("dry run; add --yes to upload")
+        return
+    try:
+        req = yt.videos().insert(part="snippet,status", body=body, media_body=MediaFileUpload(str(p), chunksize=8 * 1024 * 1024, resumable=True, mimetype="video/mp4"))
+        r = None
+        while r is None:
+            st, r = req.next_chunk()
+            if st:
+                print(f"  uploaded {st.progress()*100:.0f}%", file=sys.stderr)
+    except HttpError as e:
+        log("upload", None, False, explain(e)); sys.exit("failed: " + explain(e))
+    vid = r["id"]
+    log("upload", vid, True, {"file": str(p), "title": a.title, "publishAt": status.get("publishAt")})
+    print(json.dumps({"ok": True, "video": vid, "privacy": r["status"]["privacyStatus"], "publishAt": r["status"].get("publishAt"),
+                      "uploadStatus": r["status"].get("uploadStatus")}, indent=2))
+    if a.thumbnail:
+        a.video, a.file = vid, a.thumbnail
+        cmd_thumbnail(yt, a)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project-dir", default=os.environ.get("CLAUDE_PROJECT_DIR", "."))
@@ -218,11 +272,15 @@ def main():
     s.add_argument("--description-file"); s.add_argument("--tags", help="comma separated; replaces the whole tag list"); s.add_argument("--yes", action="store_true")
     s = sub.add_parser("captions"); s.add_argument("--video", required=True); s.add_argument("--file", required=True)
     s.add_argument("--lang", default="en"); s.add_argument("--name", default=""); s.add_argument("--yes", action="store_true")
+    s = sub.add_parser("upload"); s.add_argument("--file", required=True); s.add_argument("--title", required=True)
+    s.add_argument("--description"); s.add_argument("--description-file"); s.add_argument("--tags"); s.add_argument("--category", default="27")
+    s.add_argument("--lang", default="hi"); s.add_argument("--publish-at", help='local time "YYYY-MM-DD HH:MM"'); s.add_argument("--tz", default="Asia/Kolkata")
+    s.add_argument("--synthetic", action="store_true", help="declare altered/synthetic content (AI voice)"); s.add_argument("--thumbnail"); s.add_argument("--yes", action="store_true")
     a = ap.parse_args()
     global ROOT, SECRETS, DATA
     ROOT = Path(a.project_dir) / "yt-insights"; SECRETS = ROOT / "secrets"; DATA = ROOT / "data"
     yt = build("youtube", "v3", credentials=write_creds())
-    {"list": cmd_list, "thumbnail": cmd_thumbnail, "metadata": cmd_metadata, "captions": cmd_captions}[a.cmd](yt, a)
+    {"list": cmd_list, "upload": cmd_upload, "thumbnail": cmd_thumbnail, "metadata": cmd_metadata, "captions": cmd_captions}[a.cmd](yt, a)
 
 
 if __name__ == "__main__":

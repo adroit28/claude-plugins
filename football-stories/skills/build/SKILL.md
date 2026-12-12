@@ -56,14 +56,14 @@ the story file, so `revise` can change any of it later.
     - A rights table: cards own, fonts OFL, voice engine and tier, whooshes and hits synthesised, any photo with its licence and credit. For each footage source give the channel, the URL, and "High Content ID risk: a claim or block is possible; logos cropped only so their branding isn't shown".
     - Facts that are single-source, and anything unverified.
     - The cost lines from step 9.
-    - End: send changes as numbered points and run `/football-stories:revise`.
+    - End: send changes as numbered points and run `/football-stories:revise`; plus an offer to upload it with `/yt-insights:upload <folder>` once a `/yt-insights:metadata` draft and a thumbnail exist (only on the user's yes; never automatic).
 11. **Record.** `notes.md` in the edit folder: story, format, facts with sources, voice and pace, assets and rights (footage sources with URLs), scene plan, clip windows, version log (v<N>: date, length, voice, what changed, Claude cost of the step).
 
 ## Hard rules
 
 - Every claim on screen or in the narration traces to a fact id with a source.
 - No photo or music with rights class doubtful/unknown unless the user explicitly accepts it; flag it in the hand-over either way. No agency photos or realistic AI images of real people (those would need the altered/synthetic label).
-- Footage only through `clips`, muted, after the user's explicit yes to downloads for this video (recorded as `rights.accepted`). Never claim anything reduces Content ID risk. Uploads stay manual.
+- Footage only through `clips`, muted, after the user's explicit yes to downloads for this video (recorded as `rights.accepted`). Never claim anything reduces Content ID risk. Never upload yourself; uploads go through `/yt-insights:upload` only when the user asks.
 - Versions only go up; never overwrite an earlier story file, card folder or mp4. Never touch another session's edit folder (e.g. `shorts/ronaldo-wales/`).
 - Report what the check sheet shows, including problems you could not fix.
 - Every Short ends with the channel's like & subscribe card, 3 s by default and never under 2.5 s. `finish.py` appends it with `outro.py` (story `outro_s`; `"outro": false` only if the user says so for that video) and `check.py` warns when it is missing. 3D explainers show the same card from the Remotion kit (`OUTRO_S` = 3.0). The 20–30 s length rule counts the content, not the card.

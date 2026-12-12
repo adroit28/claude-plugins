@@ -1,6 +1,6 @@
 # yt-insights
 
-YouTube channel analytics and upload tooling for Claude Code. Five skills:
+YouTube channel analytics and upload tooling for Claude Code. Six skills:
 
 - `/yt-insights:report` — pulls every upload plus Analytics API metrics, renders a ranked HTML report with daily views, per-video audience retention curves (top vs bottom), traffic, audience, title-pattern comparison, experiments and written insights.
 - `/yt-insights:experiment` — registers paired uploads (length, title shape, slot) and scores them on views per day with a noise threshold. Results show up in the report.
@@ -8,8 +8,9 @@ YouTube channel analytics and upload tooling for Claude Code. Five skills:
 - `/yt-insights:thumbnail` — proposes three thumbnail concepts and renders the chosen one at exactly 1080x1920 (or 2160x3840 with `--hd`) with headless Chrome, from text alone, over a frame you supply (image, or video plus timestamp), or with a person photo composited on top (your face or a player) as a background-removed cutout, a circle or a tilted card; a second person can sit beside the first, and a filter can drain the colour for a gloomy reaction look. Background removal uses Apple's Vision framework on macOS (compiled once with `swiftc` into `yt-insights/.cache/`), or `rembg` if installed. Verifies size and the 2 MB cap, and writes a 216x384 grid preview for a legibility check. Needs Google Chrome (or any Chromium) installed; `ffmpeg` is optional for pulling frames from a video (`brew install ffmpeg`).
 
 - `/yt-insights:publish` — the one skill that writes: sets a thumbnail, updates title/description/tags, or uploads a caption file on a video already on the channel. Dry run by default, `--yes` to apply, every write logged to `data/publish.log`. Uses a separate token (`secrets/token-write.json`, scope `youtube.force-ssl`) so the analytics token stays read-only. Never uploads videos, never changes privacy or schedule, never deletes.
+- `/yt-insights:upload` — uploads a finished Short and schedules it (or publishes now, or keeps it private) through YouTube Studio in your own signed-in Chrome (the chrome-studio tool below). `scripts/meta_parse.py` finds the newest `<slug>_v<N>.mp4`, its `metadata[.vN].md` (facts-shorts) or `/yt-insights:metadata` draft (football), and the thumbnail, then checks YouTube's limits (title 100, description 5000, tags 500, 1080x1920 thumbnail under 2 MB) and rounds the time to Studio's 15-minute IST slot. It shows one confirmation card and uploads only after your yes, one video per yes. Afterwards `scripts/upload_log.py` logs to `data/publish.log`, writes `upload.json` next to the mp4, and warns about two Shorts within 2 h on the same day. It never signs in or switches accounts. The API route (`publish.py upload`) is a fallback only: YouTube locks uploads from an unaudited Cloud project to private.
 
-Everything user-facing lives in `<project>/yt-insights/`: `secrets/`, `data/`, `reports/`, `drafts/`, `thumbnails/`, `style.md`, `.venv/`. The four analytics and drafting skills never write to YouTube; only `/yt-insights:publish` does, with its own token.
+Everything user-facing lives in `<project>/yt-insights/`: `secrets/`, `data/`, `reports/`, `drafts/`, `thumbnails/`, `style.md`, `.venv/`. The four analytics and drafting skills never write to YouTube. Only `/yt-insights:publish` (API, its own token) and `/yt-insights:upload` (Studio in your Chrome, after a confirmation card) do.
 
 ## One-time Google setup
 

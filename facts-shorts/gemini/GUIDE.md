@@ -151,7 +151,7 @@ The **content folder** is the folder `FACTS_DIR` points to (the one that holds `
 subfolder per Short). Run `echo $FACTS_DIR` to see it. Example, for the slug `sun-sneeze`:
 
 ```
-/facts-shorts:video /Users/bansal.suraj/Documents/ai-learning/personal projects/facts-channel/sun-sneeze/story.v1.json
+/facts-shorts:video <project>/facts-channel/sun-sneeze/story.v1.json
 Visual ideas:
 L1: <what's on screen>
 L2: <what's on screen>

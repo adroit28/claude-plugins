@@ -73,7 +73,7 @@ If the user gives only an idea or a topic, stop and send them to `/football-stor
 
 10. **Cost.** From the project root: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/cost.py --step "animate v<N>" --slug <slug>`.
 
-11. **Hand over.** `open <mp4>`. In chat: the path and duration; a beat table `| s | Line | Shot | Overlay |`; known limits (simplified designs, interpolated words, anything the check showed); voice (Gemini alnilam, free tier) and "Narration voice is AI-generated; animations are computer-generated." for the description; the cost lines; then suggest `/yt-insights:metadata` for the title, description and hashtags, and `/football-stories:revise` with numbered points for changes. Write `notes.md` (story, facts, voice + edit settings, storyboard, render log with Claude cost).
+11. **Hand over.** `open <mp4>`. In chat: the path and duration; a beat table `| s | Line | Shot | Overlay |`; known limits (simplified designs, interpolated words, anything the check showed); voice (Gemini alnilam, free tier) and "Narration voice is AI-generated; animations are computer-generated." for the description; the cost lines; then suggest `/yt-insights:metadata` for the title, description and hashtags, and `/football-stories:revise` with numbered points for changes; plus an offer to upload it with `/yt-insights:upload <folder>` once a `/yt-insights:metadata` draft and a thumbnail exist (only on the user's yes; never automatic). Write `notes.md` (story, facts, voice + edit settings, storyboard, render log with Claude cost).
 
 ## Story fields this skill adds
 
