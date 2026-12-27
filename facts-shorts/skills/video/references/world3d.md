@@ -1,0 +1,61 @@
+# The shared 3D world (0.15.0)
+
+Real-map globe, open sea, ships, realistic men. The look the user approved in dangerous-seas v2 and chaar-din-samundar v2. **Use it before writing any globe or water code.** Do not read its source: this page is enough, and `src/world/example.tsx` is a full working scene (60 lines).
+
+Add it: `anim.py init <story> --world3d` (or `anim.py world <story>` later). It copies the code to `anim/src/world/` and textures + sea sounds to `anim/public/`. Edit the copy freely; the library stays as it is.
+
+## Pieces (`import { ... } from "./world"`)
+
+| Piece | What it does |
+|---|---|
+| `useWorld({ earth, skies })` | loads only the textures you name; returns null until ready (the render waits) |
+| `<GlobeShot tex cam t opacity spots storms look>` | the Earth. `spots` (max 5): glowing rings `{lat, lon, amt, r, arc, heat}`. `storms`: spiral cyclones `{lat, lon, a, r}`. `look`: `cl` clouds, `band` waves round Antarctica, `dim`, `hi` tinted countries |
+| `globePath([[t, lat, lon, dist, tilt, heading], ...])` | smooth camera. dist 7 = whole Earth, 4 = continent, 0.6 = one sea. lon keeps counting past 360 |
+| `project(makeCamera(cam), lat, lon)` | screen x/y of a place, for HTML labels |
+| `makeSea({ a, b, look, height, foam, view })` | one sea shot, seconds a-b. `view` = [start, end] framing: one slow push, no shakes |
+| `makeSea({ ..., cam: camPath([[t, az, el, d, fov, [x,y,z]], ...]) })` | instead of a moving `view`: eased camera keys; the camera rides the swell and never dips under. `still`: a calmer height for the camera when a passing swell must not move it. `drop`: how far above centre the subject sits (0.07) |
+| `ridge(zAt, h, amt, w)`, `veil({ az, sAt, h, amt, front, wc, ws })` | a swell rolling along z; a swell that passes between camera and subject (hides a cut or a disappearance). Add to `height` |
+| `swell(x, z, t, amp)` | normal waves: 0.4 calm, 1 rough, 1.3 storm |
+| `giant(xAt, height, amt)`, `hills(height, length, speed, t0)` | one giant wave; long rolling hills. Add heights together |
+| `LOOKS.storm / sunset / cold / cloudy` | sky + colours. Load the matching sky: overcast_soil, belfast_sunset, overcast_soil, kloppenheim_06 |
+| `<SeaShot id sea tex t opacity>children</SeaShot>` | draws sea, sky and light; children are boats, people, `<Spray>` |
+| `ride(sea, x, z, L, B, t)` | height, pitch, roll of a floating thing `L` long, `B` wide |
+| `toScreen(seaCamera(sea, t), [x, y, z])` | screen x/y in a sea shot, for labels |
+| `Cargo {br}`, `Crab {ice, frost, pots}`, `Platform` | cargo ship 34 m (`br` 0-1 breaks it), fishing boat 32 m, gas platform. Bow at +x |
+| `useHumans()` | loads the men. REQUIRED before any `<Human>`, in the scene component and not inside `SeaShot`: `const men = useHumans(); if (!men) return null;` |
+| `<Human kind t ph arms pitch yaw tilt lean tint skin sink feet />` | realistic man, 1 unit = 1 m, facing +z. `kind`: man (bare chest, NO trousers: only waist-deep or lower in water), young, elder, fisher (dressed). Default origin = shoulders (for a man in water); `feet` = origin at the feet, standing. `arms={{ L: [elbowHint, wrist], R: [...], curl, bend }}` in that same frame; note L is the arm at x < 0. `tint` shirt, `skin` colour |
+| `Hull`, `Box`, `Tube`, `std`, `rng` | parts for a new model |
+| `<Spray e={emit} t>` | foam and spray; `emit.at(t0, r)` gives a start point and speed |
+
+Sea sounds in `public/sfx`: ocean, lap, rain, underwater (beds); wavecrash, splash, slam, gust, thunder, creak, shiphorn, icecrack, flap, swoosh, tint.
+
+## The beach (0.16.0, from simeulue-smong v2, approved)
+One open place: sea at +z, sand, village z -25 to -60, hill with a footpath at -z (top z about -150, 40 m high). Worked example: `src/world/example-beach.tsx`. Needs sky `kloppenheim_06` and `useHumans()`.
+
+| Piece | What it does |
+|---|---|
+| `<BeachShot tex t cam={{pos,to,fov}} sea people old houses hitAt bentTo fish glow wide far>` | the whole place in one canvas, with shadows. `old`: 1907 look (thatched stilt houses, faded). `glow` lights the path. `wide` false = close shot on the sand (sharper shadows). `far`: finer water when a wave starts more than 60 m out |
+| `sea={{ level, amp, fronts, flooded }}` | `level` 0 normal, -4.7 far out (fish appear on the wet sand by themselves). `fronts: [[z, height]]`: a tsunami front, z falls with time (60 -> -92 in 3 s covers the village), height 5-8. `flooded`: brown water already on land |
+| `hitTimes(front, a, b)` -> `hitAt` | houses lift, turn and float off when the front reaches them |
+| `crowdOnPath({ n, run, start, gap })`, `onHilltop(n)` | ready people: running up the path; standing on the hill, backs to the camera |
+| `<Folk people>` / `Person { m, pose, ph, x, y, z, yaw, c }` | the light crowd (about 90 at once is cheap). `m`: man, woman, boy, girl, elder. `pose`: run, walk, stand, crouch, sit, tell (sits, raises an arm as `ph` goes 0-1). `ph` = distance / stride (run 2.9, walk 1.45, times `SIZE[m]`), so the feet don't slide |
+| `ground(x, z)`, `pathX(z)`, `beachScreen(cam, p)` | height for placing things; the path; screen x/y for labels |
+
+- Good cameras: seaward `[5,4.4,-8] -> [-3,-0.6,22]` fov 47; path `[-4,12,-44] -> [6,17,-100]` fov 42; hilltop `[4,57,-167] -> [0,1,-46]` fov 46; behind the wave `[-9,20,92] -> [2,11,-70]` fov 46.
+- Folk have NO faces: small or from behind only, never running towards the camera.
+- Foam must travel with the wave (BeachShot does it). Foam fixed in the world while a wave passes through it shimmers: the user noticed at once.
+- Only one front per shot keeps its foam locked; a second one is fine far away.
+- Night by a lamp, floating planks, spray on the front: still only in `simeulue-smong/anim/src/Stage.tsx`.
+- On macOS never name two files the same apart from upper / lower case (`land.ts` and `Land.tsx` clashed).
+
+## Rules
+- The globe has no stars of its own: put `Stars` (kit) behind it.
+- Open sea only. A flat cut-open side view of water looked like a cartoon to the user.
+- People: men only, and they stand, float or hold things. For walking, running, women and children use `Folk` (above); the detailed `Human` has no walk cycle. A man in a wide shot reads well; show a 3 s motion test before the full build (a code-drawn person was rejected as cartoonish). Each `Human` is a full skinned model: about 15 at once was fine; use `Folk` for a crowd.
+- Making new people: `_shared/world3d/people/make_men.py` (Blender headless + MPFB, CC0 assets).
+- A ship coming closer: nearly bow-on, moving along its own heading, out of haze, with the camera direction fixed. A side-on fast slide looked wrong to the user.
+- Small objects: a person is ~1 m of visible body, so use `d` 12-25 in `view` for a swimmer, 100-150 for ships.
+- Everything is a pure function of `t`: no useFrame, no Math.random.
+- The last frame must match frame 0: globe camera keys end where they start (lon minus 360 is fine).
+- Not in the library (still only in their Shorts): spacecraft and stars (voyager-light-day), islands and plane (shortest-flight).
+- Built something reusable? Say so in the hand-over; add it to `templates/world3d/` only when the user agrees.

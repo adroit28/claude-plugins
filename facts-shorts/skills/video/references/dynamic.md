@@ -36,7 +36,7 @@ A flat photo has no real depth layers: fake depth with the strip, wisps and a ca
 - **Split screens must be explained top to bottom**: the subject on one side, the gauge/scale on the other, a marker or camera that rides, and a bracket that joins the two readings
   before the number pops. Label with visual words already in the narration; no new claims.
 - Real phenomena get real motion: wind = curved streamlines that bend around the object + debris; a flexing tower = tiers displaced progressively (top most), not a rigid rotation.
-- **3D**: only after a quick 2D-vs-3D test frame; a crude three.js model loses to a polished 2D drawing. Default 2D; at most one 3D beat, 2-4 s.
+- **3D**: only after a quick 2D-vs-3D test frame; a crude three.js model loses to a polished 2D drawing. Default 2D; at most one 3D beat, 2-4 s, unless the user asks for full 3D: then three.js, inside the 30 min time budget (video SKILL.md), never Blender frames.
 
 ## 4. Sound design that never covers the voice
 

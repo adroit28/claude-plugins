@@ -209,7 +209,8 @@ def main():
         for s0, s1 in pauses:
             if s0 < E[k] <= s1 + 0.05 and S[k] < s0: E[k] = s0
         if k + 1 < N:
-            if S[k + 1] < S[k]: S[k + 1] = S[k] + 0.06
+            if S[k + 1] < S[k] + 0.04:           # same or earlier start: give word k room
+                S[k + 1] = S[k] + 0.06; E[k + 1] = max(E[k + 1], S[k + 1] + 0.06)
             E[k] = min(E[k], S[k + 1])
         if E[k] - S[k] < 0.06: E[k] = min(S[k] + 0.06, S[k + 1] if k + 1 < N else total)
     out = [{"line": w[0], "i": w[1], "w": w[2], "start": round(S[k] + lead, 3), "end": round(min(E[k], total) + lead, 3)}

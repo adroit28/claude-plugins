@@ -24,12 +24,17 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import content_dir
 
 # $ per million tokens: input, output, 5-minute cache write, 1-hour cache write, cache read.
-# List prices as of 2026-09. The longest matching model-id prefix wins; edit here when prices change.
+# List prices as of 2026-12-27. The longest matching model-id prefix wins; edit here when prices change.
 PRICES = {
+    "claude-opus-5-6":  (4.0, 20.0, 5.0, 8.0, 0.20),   # checked 2026-12-27
     "claude-opus-5-5":  (4.0, 20.0, 5.0, 8.0, 0.20),
     "claude-opus-5":    (5.0, 25.0, 6.25, 10.0, 0.50),
+    "claude-sonnet-5-6": (2.0, 10.0, 2.5, 4.0, 0.10),
+    "claude-sonnet-5-5": (2.0, 10.0, 2.5, 4.0, 0.10),
     "claude-sonnet-5":  (2.0, 10.0, 2.5, 4.0, 0.20),
+    "claude-haiku-5-5": (0.10, 0.50, 0.125, 0.20, 0.01),   # prompts up to 100k tokens; 5x above that
     "claude-haiku-4-5": (1.0, 5.0, 1.25, 2.0, 0.10),
+    "claude-fable-5-2": (8.0, 40.0, 10.0, 16.0, 0.20),
     "claude-fable-5-1": (10.0, 50.0, 12.5, 20.0, 0.25),
     "claude-fable-5":   (10.0, 50.0, 12.5, 20.0, 1.00),
 }
@@ -88,6 +93,28 @@ def tally(files):
     return by_model, {"WebSearch": names.count("WebSearch"), "WebFetch": names.count("WebFetch")}
 
 
+def activity(files, since=""):
+    """(turns, working minutes) of a transcript: one turn = one model message; waiting for the user is not counted"""
+    turns, mins, prev, asked = set(), 0.0, None, set()
+    t0 = dt.datetime.fromisoformat(since) if since else None
+    for f in files:
+        for ln in f.open(errors="replace"):
+            try: d = json.loads(ln)
+            except ValueError: continue
+            m = d.get("message")
+            if d.get("type") not in ("user", "assistant") or not d.get("timestamp") or not isinstance(m, dict): continue
+            at = dt.datetime.fromisoformat(d["timestamp"].replace("Z", "+00:00"))
+            if t0 and at < t0: continue
+            blocks = m.get("content") if isinstance(m.get("content"), list) else []
+            if d["type"] == "assistant":
+                turns.add(m.get("id")); asked |= {b.get("id") for b in blocks if b.get("name") == "AskUserQuestion"}
+                work = True
+            else: work = any(b.get("type") == "tool_result" and b.get("tool_use_id") not in asked for b in blocks if isinstance(b, dict))
+            if prev and work: mins += max(0, (at - prev).total_seconds()) / 60
+            prev = at
+    return len(turns), mins
+
+
 def dollars(by_model, tools):
     out, unknown = {}, []
     for model, t in by_model.items():
@@ -120,6 +147,8 @@ def main():
     rec = {"at": dt.datetime.now().isoformat(timespec="seconds"), "session": sid, "step": a.step, "slug": a.slug,
            "cost": {k: round(v, 4) for k, v in now.items()}, "step_cost": round(sum(step.values()), 4),
            "tokens": by_model, "tools": tools}
+    turns, mins = activity(files[:1]); rec["turns"], rec["minutes"] = turns, round(mins, 1)
+    dn, dm = turns - (prev or {}).get("turns", 0), mins - (prev or {}).get("minutes", 0)
     if not a.no_log:
         if (log.parent / "channel.json").exists():
             with log.open("a") as fh: fh.write(json.dumps(rec) + "\n")
@@ -129,6 +158,7 @@ def main():
     print("Claude cost at API list prices, after: %s" % a.step)
     print("  this step     %s" % fmt(step))
     print("  this session  %s" % fmt(now))
+    if not prev or "turns" in prev: print("  work          %d turns, %.0f min in this step (waiting for you not counted)" % (dn, dm))
     if a.slug:
         rows = past + [rec]
         sessions = {r["session"] for r in rows if r.get("slug") == a.slug}

@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.16.0 (2026-12-27)
+- 3D world library: the beach from simeulue-smong v2 (`BeachShot`: sea that goes out or floods in, village then / now, hill path, fish) and `Folk`, a light crowd with women and children that runs, walks, crouches and sits. Example `example-beach.tsx`, guide in `references/world3d.md`. The open sea looks the same as before.
+- `Water`: optional `depth`, `mud`, `grid` on a sea, and `drift`, so foam travels with a moving wave (fixed foam shimmered).
+- simeulue-smong, first version + metadata: about 25 turns, 21 min, $5.07 (point-nemo 24 turns, 38 min, $5.17).
+
+## 0.15.0 (2026-12-27)
+
+Tested on chaar-din-samundar against point-nemo (0.14.0), first version + metadata: about 23 vs 38 working minutes, but about 47 vs 24 turns and $6.82 vs $5.17. The 20-turn target is still unproven.
+
+- Shared install: `anim.py init` clones one `node_modules` + render browser from `~/.cache/facts-shorts/runtime`. Every new Short used to download 171 MB of Chrome on its first render (measured: 416 s).
+- Shared 3D world: `templates/world3d` (globe, open sea, ships, spray) from dangerous-seas v2, added with `init --world3d` or `anim.py world`; assets in `<root>/_shared/world3d`; guide in `references/world3d.md`.
+- Realistic men in the 3D world: `Human` (MakeHuman, CC0; posed arms and head), assets in `_shared/world3d/people`. Sea: `camPath` camera keys, `veil`, `ridge`, finer ripples close up.
+- `anim.py still` renders all key frames with one bundle and one browser (`shots.mjs`).
+- Look approval: `render` refuses v1 until `anim.py look --ok "<the user's words>"`.
+- Turn budget (about 20) in the video skill; `still`/`speed`/`render` print turns and minutes so far; `cost.py` logs both.
+- `frame-checker` agent reads the sheets. Two sessions per Short in `make`.
+- `cost.py`: added Opus 5.6 (was priced as Opus 5, too high), Sonnet 5.5/5.6, Haiku 5.5, Fable 5.2.
+
+## 0.14.0 (30 minute time budget for the video step)
+teen-patthar-dam was built in Blender Cycles at 8-22 s per frame: over an hour of work before a 4-8 h final render, and the user only learned it by asking. The user wants 20-30 minutes in total from now on.
+- **video skill**: "Time budget" section and hard rule: 30 min for the step, final render at most 10; Remotion (2D or three.js) is the renderer, Blender only for assets made once; the storyboard states the time; a heavier look needs the user's yes to the stated hours before building; the hand-over reports the actual minutes. make, revise, narrate and dynamic.md point to it
+- **anim.py speed** (new): renders three one-second samples, estimates the full render, exit 4 when over the limit. **anim.py render** stops itself (and its child processes) at the limit. `--max-min N` changes it for one run
+
+## 0.13.0 (script skill writes like a storyteller; first draft close to final)
+Every Short needed 3-5 rounds of script corrections (fact lists, packed lines, present tense for the past, Hindi nouns, out-of-context names, filler, unset endings, beats cut to hit 60 s). A one-time study of storytelling craft (South Park's but/therefore rule and Olson's And-But-Therefore, Loewenstein's information-gap curiosity, Kenn Adams's Story Spine, NPR/broadcast writing for the ear, the Heaths' curse of knowledge, number-communication research, documentary narration) is now baked into the style guide, so script runs never research storytelling.
+- **style.md**: "Storyteller craft" (11 checkable rules: spine before lines, isliye-or-lekin between every pair of lines, small curiosity gaps and self-asked questions, one idea per line with no skipped step, curse of knowledge, picturable numbers, every line drawable, every line needed, no surprises without setup, ending planned first, narrator voice); "Before → after" table from the user's real corrections (ThrustSSC wheels/1 degree/tense/aawaz/Bloodhound/cheering/ending, SR-71 hook) plus patterns to copy; tense rule and an English-noun list; length = story first, about 45-60 s, 60-75 s fine when the beats earn it, cuts only as an offered list. Also includes the uncommitted 0.12.1 edits: "One connected story" section, length counted from spoken words, never trim approved wording, 2-3 alternative endings
+- **script SKILL.md** step 2: 2a spine (4-6 sentences + payoff and its setups) → 2b lines → 2c graded 12-point self-review, fix before showing → 2d fresh listener → 2e show the FULL script first (numbered plain lines + length), then the check table (listener asks / claim / needs from earlier / to draw), alternatives, and an "if you want it shorter" list. Hard rules: first output is the complete self-reviewed script; no storytelling web research per run
+- **agents/listener.md** (new, Haiku, Read only): gets only the plain lines, reports per line what a first-time viewer now wants to know, could follow / could picture, and lists lines that lost it, felt random, or bored it, plus questions never answered
+- **validate.py**: length from the spoken (tts) words; up to the story max (60) fine, up to 75 s a note, over 75 s a warning; new warnings for a line with two or more connectors (phir bhi / isliye / kyunki / balki / jabki), more than two numbers in a line, rare Hindi nouns (aawaz, registaan, bhukamp, surakshit, raftaar...), more than three lines starting with "Aur"; long-line warning moved from 22 to 30 words (approved lines run 23-32)
+- README length line updated. Not changed: the Gemini-app route (gemini/*.md) still says 40-45 s / max 60 s
+
 ## 0.12.0 (whisper large-v3 is the default word timing; segalign is the fallback)
 Second Short hit by segalign drift (paper-fold-103 on 2026-11-01, burj-sewage on 2026-11-12: 146 of 159 words off by > 0.15 s, worst 2.75 s, because the take's pauses sat inside lines and 14 s ran with no pause).
 - **scripts/whisperalign.py** (new): cuts the take at its pauses (>= 0.25 s; chunks over 28 s cut again at shorter pauses), runs the cached faster-whisper large-v3 on each chunk (language en, the nearby tts text as prompt, `local_files_only`, never downloads), aligns the heard words to the caption words' spoken tokens with a fuzzy DP (numbers via the line's tts, spelling variants), spreads any word it did not hear over its neighbours' gap, snaps chunk-first words to the pause end and ends to the pause start. Writes `build/whisper_words.json` (raw) and `build/words_whisper.json` (same schema), sets narration.audio/words/lead like segalign, prints per-line word times and the drift vs an existing segalign file. Exit code 3 when no python with faster-whisper (`FACTS_WHISPER_PY`, `--python`, default `<root>/../shorts/.venv/bin/python`) or no cached model -> fall back to segalign.py

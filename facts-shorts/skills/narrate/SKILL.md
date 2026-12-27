@@ -40,7 +40,7 @@ Approved story in, `build/narration_*_lead*.wav` + `build/words_whisper.json` (o
 6. **Pronunciation by ear.** Tell the user the seconds of the risky words (names, Hindi words the voice may anglicise like "sunai", "pehle", English loan words) from the segment table, `open` the wav, and ask them to listen. If one is wrong: change that line's `tts` (respell: "Fleming" → "Flemming", or move CAPS), and make one new take (free) only after they agree.
 7. **Pace changes** need no new take: `tts.py <story> --from-take build/take_<voice>.wav --pace 0.97`, then whisperalign again (segalign if whisper is unavailable).
 8. **Cost.** `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/cost.py --step "narrate" --slug <slug>`.
-9. **Hand over.** Voice + tier (free), duration (+ lead), word timing used (whisper or the segalign fallback) and its summary, flags, the wav path, cost lines. Write `<slug>/NEXT.md` with `/facts-shorts:video <story>` + voice/length/visual notes, and show it.
+9. **Hand over.** Voice + tier (free), duration (+ lead), word timing used (whisper or the segalign fallback) and its summary, flags, the wav path, cost lines. Write `<slug>/NEXT.md` with `/facts-shorts:video <story>` + voice/length/visual notes, and show it. Do not ask for a render that breaks the video skill's 30 min budget (no "use Blender", no "match the reference at any cost") unless the user asked for it and accepted the hours.
 
 ## Hard rules
 

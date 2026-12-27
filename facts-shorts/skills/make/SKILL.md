@@ -11,10 +11,10 @@ and follow it exactly; this file only sets the order and the stops.
 | Step | Skill | Stop and wait for |
 |---|---|---|
 | 1 | `ideas` | the user picks a card (skip if they named a topic) |
-| 2 | `research` | the user has seen the verdict table and the spine → handoff (fresh session offered) |
-| 3 | `script` | the user approves the beats → `story.v1.json` → handoff (fresh session offered) |
-| 4 | `narrate` | the user approves the take and the pronunciation (voice is always en-in-commercial-1) |
-| 5 | `video` | the user approves the storyboard; then says yes to the image downloads |
+| 2 | `research` | the user has seen the verdict table and the spine |
+| 3 | `script` | the user approves the beats → `story.v1.json` |
+| 4 | `narrate` | the user approves the take and the pronunciation (voice is always en-in-commercial-1) → handoff (fresh session) |
+| 5 | `video` | the user approves the storyboard and 3 key frames together (and any image downloads) |
 | 6 | `metadata` | none, and automatic: title, description, tags, pinned comment, checklist and a vertical thumbnail are produced without being asked, then hand over the mp4 with them |
 | — | `revise` | on numbered feedback at any point after step 5; refreshes metadata + thumbnail as new versions |
 
@@ -31,12 +31,17 @@ A pasted `NEXT.md` prompt names the next skill and the slug/story: read the stor
 (`verify.md`, latest `story.v*.json`, `notes.md`), don't redo earlier steps, and start at that skill
 with the notes from the prompt.
 
+## Two sessions per Short (0.15.0)
+
+1. **Story session:** research, script, voice. Ends with `NEXT.md` for the video.
+2. **Video session:** storyboard + key frames, build, render, metadata.
+
+The upload (`/yt-insights:upload`) runs in its own small session, so it does not carry the build along. More splits than this waste money: every new session starts with about 40k tokens. `NEXT.md` holds only what the next step needs: slug, paths, decisions, open questions.
+
 ## Fresh sessions
 
-Research and video leave large contexts. At the research → script and script → narrate handoffs,
-say "a new session in `<project root>` with this prompt is cheaper" and show the prompt. Continue
-here only if the user says so.
-Also offer a fresh session at the narrate → video handoff (video is the largest context).
+At the narrate → video handoff, say "a new session in `<project root>` with this prompt is cheaper" and show the prompt.
+Stay in the story session between research, script and voice, unless the research was unusually long.
 Pipe long tool output through `head -30`; don't Read whole files you only need a part of.
 
 ## Hard rules
@@ -45,4 +50,5 @@ All hard rules of the skills apply, in particular: verified facts only, Roman-sc
 no sources in the story file, downloads only after an explicit yes, free TTS (one take per request),
 versions only go up, ONE title and ONE short description with no "Sources:" lines, a thumbnail beside every mp4, and the like & subscribe card (3 s) only if the user says yes when the video step asks (asked every time; off = clean loop).
 
+- The video step has a 30 minute budget, final render at most 10 (video SKILL.md, "Time budget"); a slower look needs the user's yes to a stated time.
 - If a command fails twice with the same error, stop: re-read the script's usage (`--help`), change the arguments, never repeat the identical call.

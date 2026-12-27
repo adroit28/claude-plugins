@@ -1,8 +1,10 @@
 # facts-shorts
 
-Narrated 40–45 s (max 60 s) YouTube Shorts in Hinglish (Roman script) about the surprising story behind
+Narrated 45–60 s (up to ~75 s when the story earns it) YouTube Shorts in Hinglish (Roman script) about the surprising story behind
 everyday things: a verified story, a script that sounds like a friend telling a fun fact, a free
 AI voice, and a 2D animated explainer with real public-domain photos, built with Remotion.
+
+**30 minute budget (0.14.0):** the video step aims at 30 minutes in total with a final render of at most 10; `anim.py speed` estimates the render first and `anim.py render` stops itself at the limit. A slower look (Blender) needs your yes to a stated time.
 
 **Dynamic by default (0.9.0):** the video skill plans a visual hook in the first 3 s, continuous motion in every beat (camera, parallax, particles) and layered low-volume sound (beds 0.10-0.25, hits 0.20-0.35, voice about 8-12 LU above the effects). `anim.py check` reports the static seconds and the voice-vs-sfx balance. Rules and recipes: `skills/video/references/dynamic.md`; worked example: `templates/remotion-2d/src/examples/burj-reel/`.
 
@@ -17,6 +19,7 @@ AI voice, and a 2D animated explainer with real public-domain photos, built with
 | `/facts-shorts:revise` | Numbered feedback → the next version (story, scene snapshot, mp4), re-voicing only when the words change. |
 | `/facts-shorts:make` | All of it in order, with approval stops and a fresh-session handoff prompt after the heavy steps. |
 | `facts-shorts:fact-finder` (agent) | The cheap evidence collector behind research and revise. |
+| `facts-shorts:listener` (agent) | Fresh ears (Haiku) behind script: reads only the plain lines and reports what it could not follow or picture. |
 
 Every step writes a handoff prompt (`<slug>/NEXT.md`) so the next one can start in a fresh, cheaper
 session, and reports the Claude cost so far (`scripts/cost.py`, list prices from the session transcript).

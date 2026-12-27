@@ -5,7 +5,10 @@
   anim.py sync   <story>                     narration -> public/narration.wav, words -> src/words.json,
                                              channel.json -> src/channel.json, src/ images -> public/ (sizes -> src/images.json)
   anim.py render <story> [--frames 0-120]    remotion render + loudnorm -> <slug>_vN.mp4, Scene.tsx snapshot, then check
+  anim.py init <story> [--world3d]                clone the shared install; --world3d adds the globe/sea library
+  anim.py look <story> --ok "<user's words>"      record the user's OK on the key frames (v1 cannot render without it)
   anim.py still  <story> --at 3.2 7.5 [--montage]   single frames -> build/check/still_<t>.png (fast look at a moment)
+  anim.py speed  <story> [--at 12 40 55]     time budget check: renders 3 one-second samples, estimates the full render, exit 4 if over the limit
   anim.py check  <story> [--at 3.2 7.5]      sheets of the mp4 + loudness + loop match
 
 init copies the template and keeps an existing src/Scene.tsx unless --force-scene. It writes a
@@ -23,6 +26,8 @@ story's CAPS words hot; "hot": ["galti", "L3:dhakel", "L5:nahi#2"] overrides the
 ducked under the narration, mixed in at render) | "grain": true or 0.02-0.08 (film grain, default off: it bloats the file).
 0.11.1: "outro": false drops the like & subscribe card (a 1 s tail after the last word instead of the 3 s card, so the
 loop back to frame 0 is clean; default true).
+0.14.0 time budget: the whole video step should take 30 min, the final render at most RENDER_MAX_MIN (10) of them. `speed`
+estimates it before the full render; `render` stops itself at the limit. --max-min N raises it, only when the user agreed.
 sync writes them to src/options.json; render also warns when an sfx peak lands on a HOT word (sfxprobe.mjs).
 
 0.9.0 checks (dynamic by default): `check` also prints (a) the VOICE vs SFX balance (raw render minus narration: voice LUFS, sfx LUFS, the gap in LU, the
@@ -34,13 +39,78 @@ check writes to build/check/: a 1 fps sheet of the whole Short, frames at --at t
 and last frames side by side; prints duration, loudness, true peak, and the SSIM of frame 0 vs the
 last frame above the caption band (1.0 = seamless loop). Stdlib + ffmpeg + node/npm.
 """
-import argparse, datetime as dt, json, math, os, pathlib, re, shutil, subprocess, sys
+import argparse, datetime as dt, hashlib, json, math, os, pathlib, re, shutil, signal, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from common import FONTS, PLUGIN, Story, channel, duration, fonts_dir
+from common import CACHE, FONTS, PLUGIN, Story, channel, duration, fonts_dir
 
 TEMPLATE = PLUGIN / "templates" / "remotion-2d"
+WORLD3D = PLUGIN / "templates" / "world3d"
 CAPTION_TOP = 1300
+TURNS_MAX, BUILD_MAX_MIN = 20, 30   # aims for one build session, printed by progress()
+RENDER_MAX_MIN = 10   # final render limit in minutes, inside the 30 min budget of the whole video step
 IMG = (".jpg", ".jpeg", ".png", ".webp", ".svg")
+
+
+def runtime():
+    """The shared install: node_modules + the render browser, made once per package-lock in ~/.cache/facts-shorts/runtime.
+    Every Short used to install its own copy, and its first render then downloaded 171 MB of Chrome (5-8 min)."""
+    lock = (TEMPLATE / "package-lock.json").read_bytes()
+    d = CACHE / "runtime" / hashlib.sha256(lock).hexdigest()[:12]
+    if (d / "READY").exists(): return d
+    print("one-time setup of the shared install in %s (npm packages + 171 MB browser, up to ~8 min)" % d)
+    d.mkdir(parents=True, exist_ok=True)
+    for n in ("package.json", "package-lock.json", ".npmrc"): shutil.copyfile(TEMPLATE / n, d / n)
+    (d / "package.json").write_text((d / "package.json").read_text().replace("__SLUG__", "shared"))
+    run(["npm", "ci", "--no-audit", "--no-fund"], cwd=d)
+    run(["npm", "install-scripts", "approve", "esbuild"], cwd=d, check=False)
+    run(["npm", "rebuild", "esbuild"], cwd=d, check=False)
+    run(["npx", "remotion", "browser", "ensure"], cwd=d)
+    (d / "READY").write_text(dt.datetime.now().isoformat(timespec="seconds") + "\n")
+    return d
+
+
+def install(d):
+    """clone the shared install into a Short (APFS clone: its own files, almost no disk space)"""
+    if (d / "node_modules").exists(): print("kept   node_modules"); return
+    t0 = time.time(); src = runtime() / "node_modules"
+    if run(["cp", "-cRp", src, d / "node_modules"], check=False).returncode:   # not APFS: a plain copy
+        shutil.rmtree(d / "node_modules", ignore_errors=True); run(["cp", "-Rp", src, d / "node_modules"])
+    print("install cloned in %.0f s" % (time.time() - t0))
+
+
+def world(st):
+    """add the shared 3D world (globe, open sea, ships, realistic men) to this Short: code -> src/world, textures, sea sounds, people -> public"""
+    d = anim_dir(st); assets = st.root / "_shared" / "world3d"
+    if not assets.exists(): sys.exit("no 3D assets at %s" % assets)
+    if not (d / "src").exists(): sys.exit("run anim.py init first")
+    if (d / "src" / "world").exists(): print("kept   src/world (already there)")
+    else: shutil.copytree(WORLD3D, d / "src" / "world")
+    for sub, dst in (("textures", d / "public" / "world"), ("sfx", d / "public" / "sfx"), ("people", d / "public" / "people")):
+        if not (assets / sub).exists(): print("missing %s" % (assets / sub)); continue
+        dst.mkdir(parents=True, exist_ok=True); run(["cp", "-cRp", "%s/." % (assets / sub), dst], quiet=True)
+    print("ready: src/world + public/world + public/people + sea sounds (how to use: references/world3d.md)")
+
+
+def look_file(st): return st.build / ("look_v%d.json" % st.version)
+
+
+def look(st, a):
+    """record the user's OK on the key frames; without it version 1 cannot be rendered in full"""
+    if not a.ok: sys.exit('look needs --ok "<the user\'s own words>" (only after the user has seen the key frames)')
+    st.build.mkdir(exist_ok=True)
+    look_file(st).write_text(json.dumps({"ok": a.ok, "at": dt.datetime.now().isoformat(timespec="seconds")}, ensure_ascii=False) + "\n")
+    print("look approved:", a.ok)
+
+
+def progress(st):
+    """one line: turns and working minutes since init, against the aim"""
+    try:
+        import cost
+        t0 = json.loads((st.build / "clock.json").read_text())["start"]; n, m = cost.activity(cost.transcripts(None)[1][:1], t0)
+    except (OSError, ValueError, KeyError, SystemExit): return
+    over = n >= TURNS_MAX or m >= BUILD_MAX_MIN
+    print("build so far: %d turns, %.0f min (aim: %d turns, %d min)%s" % (n, m, TURNS_MAX, BUILD_MAX_MIN,
+          " -> OVER: batch every remaining fix into one edit, render, and hand over" if over else ""))
 
 
 def anim_dir(st):
@@ -50,6 +120,46 @@ def anim_dir(st):
 def run(cmd, cwd=None, check=True, quiet=False):
     if not quiet: print("$", " ".join(str(c) for c in cmd))
     return subprocess.run([str(c) for c in cmd], cwd=cwd, check=check)
+
+
+def run_limited(cmd, cwd, minutes):
+    """run cmd, stop it and its children (node, the render browsers) after `minutes`"""
+    print("$", " ".join(str(c) for c in cmd)); t0 = time.time()
+    p = subprocess.Popen([str(c) for c in cmd], cwd=cwd, start_new_session=True)
+    try: rc = p.wait(timeout=minutes * 60)
+    except BaseException as e:
+        try: os.killpg(p.pid, signal.SIGTERM)
+        except ProcessLookupError: pass
+        p.wait()
+        if not isinstance(e, subprocess.TimeoutExpired): raise
+        sys.exit("STOPPED: the render passed its %g min limit. Make the scene lighter (anim.py speed shows the slow seconds), "
+                 "or ask the user before raising it with --max-min" % minutes)
+    if rc: sys.exit("render failed (exit %d)" % rc)
+    print("render took %.1f min" % ((time.time() - t0) / 60))
+
+
+def speed(st, a):
+    d = anim_dir(st); (d / "out").mkdir(exist_ok=True); n = 30
+    if not (d / "node_modules").exists(): sys.exit("no %s/node_modules: run anim.py init first" % d)
+    secs = duration(st.p(st.data["narration"]["audio"])) + (3 if st.data.get("video", {}).get("outro", True) else 1)
+    total = round(secs * 30); out = "out/_speed.mp4"
+    def took(f0, k):
+        t0 = time.time(); r = subprocess.run(["npx", "remotion", "render", "src/index.ts", "Short", out, "--frames=%d-%d" % (f0, f0 + k - 1), "--muted"],
+                                             cwd=d, capture_output=True, text=True)
+        if r.returncode: sys.exit("sample render failed:\n" + (r.stdout + r.stderr)[-1500:])
+        return time.time() - t0
+    times = [float(t) for t in a.at] if a.at else [secs * x for x in (.15, .5, .85)]
+    took(0, 1)   # warm-up: the first bundle is not cached and would hide the real frame time
+    base = took(0, 1); starts = [max(0, min(round(t * 30), total - 91)) for t in times]   # base = bundling + browser start-up
+    short = [took(f0, n) for f0 in starts]; per = [max(0, x - base) / (n - 1) for x in short]
+    est = lambda: (base + total * sum(per) / len(per)) / 60
+    if est() > a.max_min:   # short samples read up to 4x high (each browser tab starts cold): confirm with 60 more frames
+        print("  first estimate %.1f min, measuring longer samples" % est())
+        per = [max(0, took(f0, n + 60) - x) / 60 for f0, x in zip(starts, short)]
+    for f0, x in zip(starts, per): print("  at %5.1f s: %.2f s per frame" % (f0 / 30, x))
+    (d / out).unlink(missing_ok=True); est = est(); ok = est <= a.max_min
+    print("estimated full render: %.1f min for %d frames (limit %g min) -> %s" % (est, total, a.max_min, "OK" if ok else "TOO SLOW"))
+    if not ok: sys.exit(4)
 
 
 def img_size(p):
@@ -142,11 +252,10 @@ def init(st, a):
     if not fd: sys.exit("fonts not found: put %s in %s/fonts (Google Fonts, OFL) or set FACTS_FONTS" % (", ".join(FONTS), st.root))
     for f in FONTS: shutil.copyfile(fd / f, d / "public" / f)
     sync(st)
-    if not a.no_install:
-        if run(["npm", "ci", "--no-audit", "--no-fund"], cwd=d, check=False).returncode:
-            run(["npm", "install", "--no-audit", "--no-fund"], cwd=d)
-        run(["npm", "install-scripts", "approve", "esbuild"], cwd=d, check=False)
-        run(["npm", "rebuild", "esbuild"], cwd=d, check=False)
+    if not a.no_install: install(d)
+    if a.world3d: world(st)
+    st.build.mkdir(exist_ok=True)
+    if not (st.build / "clock.json").exists(): (st.build / "clock.json").write_text(json.dumps({"start": dt.datetime.now(dt.timezone.utc).isoformat()}) + "\n")
     if not st.rendered():
         st.data["anim"] = {**st.data.get("anim", {}), "dir": d.name, "template": "remotion-2d", "composition": "Short"}
         st.save()
@@ -269,9 +378,11 @@ def check(st, a, mp4=None):
 
 def still(st, a):
     d = anim_dir(st); out = st.build / "check"; out.mkdir(parents=True, exist_ok=True)
-    for t in a.at or []:
-        f = round(float(t) * 30)
-        run(["npx", "remotion", "still", "src/index.ts", "Short", os.path.relpath(out / ("still_%s.png" % t), d), "--frame=%d" % f], cwd=d)  # relative: remotion cuts absolute paths at a space
+    if not a.at: sys.exit("still needs --at <seconds ...>")
+    jobs = out / "_jobs.json"; jobs.write_text(json.dumps([{"frame": round(float(t) * 30), "out": str(out / ("still_%s.png" % t))} for t in a.at]))
+    r = subprocess.run(["node", str(PLUGIN / "scripts" / "shots.mjs"), str(d), "Short", str(jobs)], cwd=d, capture_output=True, text=True); jobs.unlink(); rc = r.returncode
+    print("\n".join(l for l in (r.stdout + r.stderr).splitlines() if l.strip() and "THREE.Clock" not in l)[-3000:])
+    if rc: sys.exit("some frames failed (see above)")
     if a.montage and a.at:
         files = [out / ("still_%s.png" % t) for t in a.at]; cols = min(4, len(files)); w = 360; h = w * 16 // 9
         fc = ";".join("[%d:v]scale=%d:%d[s%d]" % (i, w, h, i) for i in range(len(files)))
@@ -315,6 +426,9 @@ def sfx_check(st, d):
 def render(st, a):
     d = anim_dir(st)
     if not (d / "node_modules").exists(): sys.exit("no %s/node_modules: run anim.py init first" % d)
+    if not a.frames and st.version == 1 and not look_file(st).exists():
+        sys.exit('LOOK NOT APPROVED: show the user 3 key frames (anim.py still ... --montage), plus a 3 s motion test (--frames) if a person or '
+                 'animal moves. After their yes: anim.py look <story> --ok "<their words>"')
     sync(st)
     import sfx as sfxlib
     missing = [n for n in sfxlib.LIB if not (d / "public" / "sfx" / ("%s.wav" % n)).exists()]
@@ -329,7 +443,7 @@ def render(st, a):
     if st.rendered(): sys.exit("%s exists: versions only go up (the revise skill makes v%d)" % (st.mp4.name, st.version + 1))
     raw = d / "out" / ("raw_v%d.mp4" % st.version)
     # relative output: Remotion runs in anim/ and has cut an absolute path at a space ("personal projects")
-    run(["npx", "remotion", "render", "src/index.ts", "Short", "out/%s" % raw.name], cwd=d)
+    run_limited(["npx", "remotion", "render", "src/index.ts", "Short", "out/%s" % raw.name], d, a.max_min)
     if not raw.exists():
         sys.exit("render output not found; look for %s in the parent folder (and %s), then move it to %s" % (raw.name, d, raw))
     st.build.mkdir(exist_ok=True)
@@ -358,15 +472,20 @@ def render(st, a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["init", "sync", "render", "still", "check"]); ap.add_argument("story")
+    ap.add_argument("cmd", choices=["init", "sync", "render", "still", "check", "speed", "world", "look"]); ap.add_argument("story")
     ap.add_argument("--force-scene", action="store_true"); ap.add_argument("--no-install", action="store_true")
+    ap.add_argument("--world3d", action="store_true", help="init: also add the shared 3D world (same as anim.py world)")
+    ap.add_argument("--ok", help="look: the user's own words of approval")
     ap.add_argument("--frames", help="render a silent preview of this frame range (e.g. 0-120) and stop")
     ap.add_argument("--montage", action="store_true", help="still: also tile all --at frames into build/check/still_montage.png")
     ap.add_argument("--at", nargs="*", help="times in seconds (check: extra frame sheet; still: frames to render)")
+    ap.add_argument("--max-min", type=float, default=RENDER_MAX_MIN, help="final render limit in minutes (raise only when the user agreed)")
     a = ap.parse_args()
     st = Story(a.story)
     {"init": lambda: init(st, a), "sync": lambda: sync(st), "render": lambda: render(st, a),
-     "still": lambda: still(st, a), "check": lambda: check(st, a)}[a.cmd]()
+     "still": lambda: still(st, a), "check": lambda: check(st, a), "speed": lambda: speed(st, a),
+     "world": lambda: world(st), "look": lambda: look(st, a)}[a.cmd]()
+    if a.cmd in ("still", "render", "speed"): progress(st)
 
 
 if __name__ == "__main__":
