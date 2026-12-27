@@ -48,6 +48,30 @@ One open place: sea at +z, sand, village z -25 to -60, hill with a footpath at -
 - Night by a lamp, floating planks, spray on the front: still only in `simeulue-smong/anim/src/Stage.tsx`.
 - On macOS never name two files the same apart from upper / lower case (`land.ts` and `Land.tsx` clashed).
 
+## Dip in the sea and the Earth cut open (0.17.0, from gravity-hole v1)
+One component draws the globe with a dip or bulge, and the Earth cut open. Worked example: `src/world/example-planet.tsx`. Needs `useWorld({ earth: true })`.
+
+| Piece | What it does |
+|---|---|
+| `<PlanetShot tex cam t p opacity>` | the globe; everything below goes into `p`. Put `Stars` behind it |
+| `p.dent` 0-1, `at {lat, lon}`, `depth` (0.13), `grid`, `shell`, `rim`, `cloud` | the dip: wide and gentle, 2,000 km across. Default place is south of India. `grid` = sagging lines (they make it readable), `shell` = a faint sheet where the level used to be, `rim` = glowing edge |
+| `p.bump` 0-1, `high {lat, lon}` | a bulge where the sea stands higher (default New Guinea) |
+| `p.flow { a, c: "dip" / "bump", r }` | streaks of water running in; they stop at `r` (default: the rim) |
+| `p.ind { a, k }` | India's outline in gold; `k` 0 = at home, 1 = laid over the default dip, for "India jitna bada" |
+| `p.cut` 0-1, `rock`, `rise` | the Earth cut open through `at`: mantle, core, sea and crust. `rock` = opacity of the light hot rock, `rise` 0 = at the core, 1 = under the surface. `cut` 1 -> 0 closes it |
+| `p.pal`, `shift`, `teth { a, lat }`, `slab`, `slabOff` | ancient map, only with the default place and heading -90: India `shift` degrees further south, the old sea, its floor sinking (`slab` 0-1) |
+| `planetPath([[t, lat, lon, dist, tilt, heading, target], ...])` | camera. `target` 1 = looks at the surface, 0.8 = inside the Earth. The cut face turns with `heading` |
+| `DIP`, `DEEP`, `dipAt(place)` | for labels: `project(makeCamera(cam), lat, lon, 1 - DEEP * dent * dipAt(place))` |
+| `<Qutub />`, `QUTUB_H` | Qutub Minar at real size (72.5 m), for height comparisons in a sea shot |
+| `<LevelSheet y a t />` | a glowing grid at `y` metres in a sea shot |
+| `<Dive t at clear />` | the sea closes over the lens: fully under 0.95 s after `at` (swap the shot there), gone `clear` s later |
+
+- Good cameras: dip `3, 78.8, 1.62, 60, 0, 1`; from above `7, 78.8, 2.15, 30, 4, 1`; cut from the south `4.7, 78.8, 3.1, 76, 0, 0.8`; ancient map `4.7, 78.8, 3.55, 60, -90, 0.93`.
+- The dip is drawn far deeper than real, so always label it. 0.13 = about 8,000 times for a 106 m dip.
+- Rock, never lava. A cause that is only a theory gets a "THEORY" label.
+- `Qutub` and `Cargo` are dark in a backlit sea shot: add `<directionalLight position={[90, 70, 160]} intensity={2.6} />` inside `SeaShot`.
+- The rest of the gravity-hole scene (spirit level, brackets, arrows, rock memorial off Kanyakumari) is only in `gravity-hole/anim/src/`.
+
 ## Rules
 - The globe has no stars of its own: put `Stars` (kit) behind it.
 - Open sea only. A flat cut-open side view of water looked like a cartoon to the user.

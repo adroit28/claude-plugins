@@ -12,3 +12,6 @@ export type { BeachCam, BeachSea } from "./Beach";
 export { Folk, SIZE } from "./Folk";
 export type { Model, Person, Pose } from "./Folk";
 export { ground, h2, pathX } from "./shore";
+export { BUMP, DEEP, DIP, dipAt, planetPath, PlanetShot } from "./Planet";
+export type { Place, Planet, PlanetKey } from "./Planet";
+export { Dive, LevelSheet, Qutub, QUTUB_H } from "./Extras";

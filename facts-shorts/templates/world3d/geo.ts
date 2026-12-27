@@ -8,13 +8,13 @@ export const ll = (lat: number, lon: number, r = 1) => {
   return new THREE.Vector3(-Math.cos(phi) * c * r, Math.sin(lat * D2R) * r, Math.sin(phi) * c * r);
 };
 
-export type Cam = { lat: number; lon: number; dist: number; tilt: number; heading: number; fov?: number };
+export type Cam = { lat: number; lon: number; dist: number; tilt: number; heading: number; fov?: number; tr?: number };
 export const W = 1080, H = 1920;
 
 // Camera looking at (lat, lon) from `dist` (earth radii), tilted `tilt` deg from straight down,
 // screen-up pointing `heading` deg east of north.
 export const camPose = (c: Cam) => {
-  const T = ll(c.lat, c.lon);
+  const T = ll(c.lat, c.lon, c.tr ?? 1);
   const U = T.clone().normalize();
   const north = new THREE.Vector3(0, 1, 0).sub(U.clone().multiplyScalar(U.y)).normalize();
   const east = new THREE.Vector3().crossVectors(north, U).normalize();

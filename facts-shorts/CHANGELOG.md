@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0 (2026-12-27)
+- 3D world library, from gravity-hole v1: `PlanetShot` (globe with a dip or bulge anywhere, sagging grid, water streaks, India's outline as a size comparison; the Earth cut open with hot rock and a sinking sea floor; ancient India map), `planetPath`, `Qutub`, `LevelSheet`, `Dive`. Example `example-planet.tsx`, guide in `references/world3d.md`. `GlobeShot` looks the same as before (old and new frames compared, about 80 dB PSNR).
+- gravity-hole, first version + metadata: about 17 turns, 14 min, $3.65 (simeulue-smong 25 turns, 21 min, $5.07).
+
 ## 0.16.0 (2026-12-27)
 - 3D world library: the beach from simeulue-smong v2 (`BeachShot`: sea that goes out or floods in, village then / now, hill path, fish) and `Folk`, a light crowd with women and children that runs, walks, crouches and sits. Example `example-beach.tsx`, guide in `references/world3d.md`. The open sea looks the same as before.
 - `Water`: optional `depth`, `mud`, `grid` on a sea, and `drift`, so foam travels with a moving wave (fixed foam shimmered).
