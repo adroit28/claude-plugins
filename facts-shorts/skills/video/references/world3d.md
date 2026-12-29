@@ -72,6 +72,30 @@ One component draws the globe with a dip or bulge, and the Earth cut open. Worke
 - `Qutub` and `Cargo` are dark in a backlit sea shot: add `<directionalLight position={[90, 70, 160]} intensity={2.6} />` inside `SeaShot`.
 - The rest of the gravity-hole scene (spirit level, brackets, arrows, rock memorial off Kanyakumari) is only in `gravity-hole/anim/src/`.
 
+## The snow world (0.18.0, from siachen-six-days v2)
+High glacier: camp, ice wall with avalanche, deep stepped pit, men in winter suits, helicopter. Import from `"./world/snow"` (not `"./world"`: some names are the same). Whole worked Short: `src/world/snow/example-siachen.tsx`. Needs `useHumans()`; no textures or skies. About 0.05 s per frame.
+
+| Piece | What it does |
+|---|---|
+| `<SnowStage t cam={{pos,to,fov}} look foc ext lamps>` | the ONE canvas for the whole Short: sky, sun, shadows, fog. Swap its children per shot. `ext` = half size of the shadow box round `foc`; `lamps` = up to 3 warm lights `{p, i, d, c}` |
+| `LOOKS.day / dusk / night / white / sunrise`, `mixLook(a, b, k)` | light and sky; mix for a slow change |
+| `<Land hole />`, `snow(x, z)` | snowfield, mountains, ice wall at z = -56; `hole` opens it for the pit. `snow` = ground height for placing things |
+| `<Tent p yaw k t glow wind />` | tunnel tent 5.2 m; `glow` = lamp inside, `wind` = flapping |
+| `blocks(t, t0)` -> `<Rocks list>`, `surge(t, t0)` -> `<Cloud list>` | the wall breaks at `t0`; the cloud reaches the camp at `t0` + 1.8 s and hides it by + 3.2 s: swap the set at + 3.6 s |
+| `<Pit />`, `<Plug />`, `onTier(k, angle)`, `<Ladder k a />` | 35 ft pit in three steps; `Plug` closes the hole in its floor; `onTier` = where men stand (0 rim, 3 floor `FLOOR`) |
+| `<CrushedTent t stir />`, `<TentInside t lit />` | tent under the pit floor (`stir` moves the cloth from inside); inside the bent tent with a shaft of light |
+| `<Soldiers men glow />`, `Man { a, ph, x, y, z, yaw, c, pack }` | covered men (hood, goggles, mask), any number about 40. `a`: stand walk dig pick drill saw lean carry haul radio salute reach (leans over an edge, one arm down). `ph` = cycle, 0-1 for `radio` (lifts it to the ear) |
+| `<Snowfall t amount wind box size />`, `<Cloud list>` | snow round the camera (`box` 4-12 for close shots); soft puffs for breath, spindrift, downwash |
+| `<Ridge />`, `crest(x)`, `<Lantern lit />` | knife-edge ridge for people walking against a sunrise (group about 1,560 m up); `lit` 1 to 0 puts the flame out |
+| `<Heli t c />`, `<WorkLamp>`, `<Lantern>`, `<Halo>`, `<Corridor far near />`, `debris()`, `Rod` | plain 12 m helicopter (nose -z), work light, storm lantern, glow, empty hospital corridor, loose blocks, stick |
+
+- Thumbnail example: `example-thumb.tsx`, the view from under the ice up at the rescuers (render with `npx remotion still src/Thumb.tsx B out.png` after copying it to `src/Thumb.tsx` and fixing the imports).
+- Sounds (in `snow/sfx`, copied to `public/sfx`): radio, tools (muffled saws), rotor, scrape, plus icecrack and rumble. Rumble above 0.14 covers the voice.
+- Good cameras: camp `[8.6,7.6,24] -> [-1.3,-0.2,-8]` fov 47; into the pit `[2.5,13,11.5] -> [0,-7.4,0.8]` fov 50; pit floor `[0.5,-5.7,2.55] -> [0,-12.1,0.8]` fov 66.
+- Opening: one long pit shot for 10 s was called "same and not appealing". Give each phrase of the hook its own place, colour and angle (five shots in 10 s was approved).
+- A new material made with `onBeforeCompile` needs its own `customProgramCacheKey`, or it borrows another one's shader in the full render although a single still looks right (the buried tent went white).
+- Don't turn on `logarithmicDepthBuffer`: snowfall and clouds disappear.
+
 ## Rules
 - The globe has no stars of its own: put `Stars` (kit) behind it.
 - Open sea only. A flat cut-open side view of water looked like a cartoon to the user.

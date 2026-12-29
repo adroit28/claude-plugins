@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.0 (2026-12-30)
+- 3D world library: the snow world from siachen-six-days v2 (`world3d/snow`): glacier, ice wall and avalanche, camp tents, 35 ft stepped pit, buried tent, sunrise ridge, falling and blowing snow, helicopter, lanterns, hospital corridor, and `Soldiers`, men in winter suits with covered faces and 12 poses. Examples `example-siachen.tsx` (whole Short) and `example-thumb.tsx`; guide in `references/world3d.md`.
+- Four synthesized sounds ship with it (radio, muffled saws, rotor, ice scrape); `anim.py world` copies them.
+- Lesson in the guide: a new picture for every phrase of the hook. One long shot for the first 10 s was rejected.
+
 ## 0.17.0 (2026-12-27)
 - 3D world library, from gravity-hole v1: `PlanetShot` (globe with a dip or bulge anywhere, sagging grid, water streaks, India's outline as a size comparison; the Earth cut open with hot rock and a sinking sea floor; ancient India map), `planetPath`, `Qutub`, `LevelSheet`, `Dive`. Example `example-planet.tsx`, guide in `references/world3d.md`. `GlobeShot` looks the same as before (old and new frames compared, about 80 dB PSNR).
 - gravity-hole, first version + metadata: about 17 turns, 14 min, $3.65 (simeulue-smong 25 turns, 21 min, $5.07).

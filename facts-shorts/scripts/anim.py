@@ -88,6 +88,7 @@ def world(st):
     for sub, dst in (("textures", d / "public" / "world"), ("sfx", d / "public" / "sfx"), ("people", d / "public" / "people")):
         if not (assets / sub).exists(): print("missing %s" % (assets / sub)); continue
         dst.mkdir(parents=True, exist_ok=True); run(["cp", "-cRp", "%s/." % (assets / sub), dst], quiet=True)
+    for f in sorted((WORLD3D / "snow" / "sfx").glob("*.wav")): shutil.copy(f, d / "public" / "sfx")   # snow-world sounds ship with the plugin
     print("ready: src/world + public/world + public/people + sea sounds (how to use: references/world3d.md)")
 
 
