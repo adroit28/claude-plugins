@@ -96,10 +96,43 @@ High glacier: camp, ice wall with avalanche, deep stepped pit, men in winter sui
 - A new material made with `onBeforeCompile` needs its own `customProgramCacheKey`, or it borrows another one's shader in the full render although a single still looks right (the buried tent went white).
 - Don't turn on `logarithmicDepthBuffer`: snowfall and clouds disappear.
 
+## The underground world (0.19.0, from rahul-borewell v2)
+Village yard, a borewell seen from inside, a wide pit beside it, a side tunnel, night work lights. Made for mine and tunnel stories too. Import from `"./world/underground"` (not `"./world"`: `Spot` exists in both). Needs `useHumans()` and `useWorld({ earth: false, skies: ["kloppenheim_06", "qwantani_dusk_2"] })`. Whole worked Short: `src/world/underground/example-borewell.tsx`, its opening in `example-opening.tsx` (eight pictures in 13 s; add `earth: true` for its map).
+
+One set of coordinates: borewell mouth at the origin, shaft floor `FLOOR` = -18.3, pit centre `PIT` = x 11, tunnel along x at `TUN.y`, from the pit wall (x 6) towards the shaft. All colours and bumps come from the world position, so the parts match where they meet.
+
+| Piece | What it does |
+|---|---|
+| `<Shot id cam={{pos,to,fov}} up bg fog filter opacity>` | the canvas; children = any parts below. `mix(camA, camB, u)` = one smooth move |
+| `<Room t cam look water lamp hands>` | a child sitting at the bottom; children = things lowered to him: `AirPipe`, `Food y`, `Loop y t0` (rope with a grab bar), `Bucket`, `Hang`, `Drops` |
+| `<BucketCam t t0 cam>` | rescue-camera view: he scoops water into a bucket, one scoop = 1.5 s |
+| `<Hook t cam>` | from behind him, up the shaft to a tiny circle of light |
+| `<DayYard t tex cam kid up k>` | the yard by day; the camera can go down the hole (`up={[0, 1, -1.2]}`, `k` dims the sun). `<Floors camY>` = numbers 1 to 6 on the shaft wall |
+| `<Callers t cam>` | people leaning over the mouth, seen from below |
+| `<NightPit t cam depth tex>` | pit, crowd, two diggers, lights. Animate `depth` 3 -> 18.6 and it is dug during the shot |
+| `<TunnelShot t cam face op drill workers hits hitAt>` | inside the tunnel. `face` = x of the rock, `op` < 1 lets you see the child behind it, `workers` = `Rescuer`s, `Hammer` + `hits` = blows with stone chips |
+| `<Out t t0 tz cam tex>` | four rescuers walk out with the child on a `Stretcher`; people raise their hands at `tz` |
+| `<FillShot t t0 t1 cam tex>` | a man fills an open borewell |
+| `<Runner t p yaw ph slip look>` | the child running, inside `DayYard`. `ph` = cycles (speed `RUN` 3.1 m/s / `STRIDE` 2 m), `slip` 0-1 = losing his footing. `{...toHole(t, ts)}` runs him to the hole and drops him in at `ts` |
+| `<Crumbs t a>`, `<Dust t a p>` | soil breaking off the edge, dust at his feet |
+| `<Down t tex a b y0 y1 floors>` | the camera goes down the shaft; `floors` = six lit storeys (`Windows` + `Floors`). `downY` gives its height, for sounds |
+| `<Days t t0 t1 n len>` | from the bottom: the light turns day and night `n` times; `dayNo` for a counter |
+| `useRock({ a, b, c, scale, bump, layers, wet, hole })`, `tubeGeo` | earth, rock or plaster in any colour; `hole` cuts openings. For a mine: darker colours, longer `<Tunnel x0 x1>` |
+| `Yard`, `House`, `Tree`, `Cloth`, `Digger`, `LightMast`, `Glow`, `Spot`, `Heap`, `Motes`, `Pool` | single parts |
+
+- `Human` now has `kind="boy"`, `legs={{ L: [hip, knee, splay], R }}` (sit `[2, 2.1]`, squat `[2.05, 2.45]`), `helmet="#f0b429"`, `lamp`, and `arms.palm` 1 = cupped hands. `Boy` wraps the poses, measured from the floor.
+- Light numbers are multiplied by pi, because the canvas is physical.
+- A child in danger: calm face, hands resting, nothing near the neck. A rope loop beside him looked like a noose; drops near his face looked like tears; fingers held in the air looked like claws.
+- Hands on hammers and poles don't grip: keep them in wide shots or from behind.
+- A camera wider than the shaft radius (`BORE` 0.42) can't see the mouth: stay within 0.3 of the centre.
+- A fall: under half a second, until he is out of sight. Never a landing, a scream or a scared face.
+- One long shot for the opening was rejected ("really still"): a new picture on every phrase.
+- Sounds in `underground/sfx`: yard, shaft, digger, rockdrill, chisel1-3, drip1-2, trickle, pourwater, soil, soilslip, step1-3, callsfar, relief, airhiss.
+
 ## Rules
 - The globe has no stars of its own: put `Stars` (kit) behind it.
 - Open sea only. A flat cut-open side view of water looked like a cartoon to the user.
-- People: men only, and they stand, float or hold things. For walking, running, women and children use `Folk` (above); the detailed `Human` has no walk cycle. A man in a wide shot reads well; show a 3 s motion test before the full build (a code-drawn person was rejected as cartoonish). Each `Human` is a full skinned model: about 15 at once was fine; use `Folk` for a crowd.
+- People: men and one boy of about 11; they stand, sit, squat, walk (with `legs`) or hold things. For running, crowds, women and small children use `Folk` (above); the detailed `Human` has no ready walk cycle (`Out` shows one). A man in a wide shot reads well; show a 3 s motion test before the full build (a code-drawn person was rejected as cartoonish). Each `Human` is a full skinned model: about 15 at once was fine; use `Folk` for a crowd.
 - Making new people: `_shared/world3d/people/make_men.py` (Blender headless + MPFB, CC0 assets).
 - A ship coming closer: nearly bow-on, moving along its own heading, out of haze, with the camera direction fixed. A side-on fast slide looked wrong to the user.
 - Small objects: a person is ~1 m of visible body, so use `d` 12-25 in `view` for a swimmer, 100-150 for ships.

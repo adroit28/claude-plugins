@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.0 (2026-12-30)
+- 3D world library: the underground world from rahul-borewell v2 (`world3d/underground`): village yard, borewell shaft seen from inside, pit that is dug during the shot, diggers, night work lights, side tunnel, rock face, stretcher, procedural earth and rock material. Also `Runner` (a running child), the fall, `Down` (six lit storeys) and `Days` (day and night from the bottom). Examples `example-borewell.tsx` and `example-opening.tsx`, guide in `references/world3d.md`.
+- `Human`: new kind `boy` (a child of about 11), `legs` (sit, squat, walk), `helmet`, `lamp`, cupped hands (`arms.palm`). Men look the same as before.
+- 19 synthesized sounds ship with it; `anim.py world` now copies every world's `sfx`.
+
 ## 0.18.0 (2026-12-30)
 - 3D world library: the snow world from siachen-six-days v2 (`world3d/snow`): glacier, ice wall and avalanche, camp tents, 35 ft stepped pit, buried tent, sunrise ridge, falling and blowing snow, helicopter, lanterns, hospital corridor, and `Soldiers`, men in winter suits with covered faces and 12 poses. Examples `example-siachen.tsx` (whole Short) and `example-thumb.tsx`; guide in `references/world3d.md`.
 - Four synthesized sounds ship with it (radio, muffled saws, rotor, ice scrape); `anim.py world` copies them.

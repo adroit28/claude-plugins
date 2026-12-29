@@ -15,7 +15,7 @@ Narrated story → storyboard + key frames ✋ → whole scene in one go → one
 | Scripts | `${CLAUDE_PLUGIN_ROOT}/scripts/{validate.py,commons.py,cutout.py,anim.py,sfx.py,cost.py}` (`python3`) |
 | Template | `${CLAUDE_PLUGIN_ROOT}/templates/remotion-2d/` — read `references/template.md` before writing a scene |
 | Dynamic by default | `references/dynamic.md`: READ IT BEFORE the storyboard (motion budget, visual hook, camera/parallax, shared hero asset, sound levels, process, pitfalls) |
-| 3D world | `references/world3d.md`: globe, open sea, ships, ready to use. READ IT FIRST when the story happens on a map or at sea, and never rebuild those |
+| 3D world | `references/world3d.md`: globe, open sea, ships, beach, snow, and underground (village, borewell, pit, tunnel, child), ready to use. READ IT FIRST when the story happens in one of those places, and never rebuild those |
 | Drawn worlds | `references/worlds.md`: READ IT BEFORE the storyboard (0.11.0: pick world A-D, the visual acts out each line, photos only as proof shots, cut-outs, fun patterns, worked Hello/Nimbu treatments) |
 | Worked example | `templates/remotion-2d/src/examples/hello-phone.tsx` (Short #1's whole scene on the kit), `kit-0.8-demo.tsx` (every 0.8 component once) |
 | Facts | `<slug>/verify.md` (Images section: Commons candidates) |

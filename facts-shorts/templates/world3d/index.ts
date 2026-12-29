@@ -6,7 +6,7 @@ export type { Spot, Storm } from "./Globe";
 export { Box, Cargo, Crab, Hull, Platform, rng, Spray, std, Tube } from "./Models";
 export type { Emit } from "./Models";
 export { Human, useHumans } from "./People";
-export type { Arms, HumanP, Kind } from "./People";
+export type { Arms, HumanP, Kind, Legs } from "./People";
 export { BeachShot, beachScreen, crowdOnPath, DAY, hitTimes, onHilltop } from "./Beach";
 export type { BeachCam, BeachSea } from "./Beach";
 export { Folk, SIZE } from "./Folk";
